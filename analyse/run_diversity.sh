@@ -56,8 +56,8 @@ if [ -n "$EVAL_BASE" ]; then
   EVAL_FLAG="--eval_base_dir $EVAL_BASE"
 fi
 
-OUT=results/diversity$SUFFIX
-RUNS=results/diversity_runs$SUFFIX
+OUT=${OUT:-results/diversity$SUFFIX}
+RUNS=${RUNS:-results/diversity_runs$SUFFIX}
 mkdir -p $OUT $RUNS
 DRIVER=$OUT/driver.log
 # 7-city runs need ~6GB each (~1.5 + 0.65/city); 2 concurrent fits 23GB with the

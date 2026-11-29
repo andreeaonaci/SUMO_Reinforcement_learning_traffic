@@ -19,11 +19,11 @@ cd "$(dirname "$0")/.."
 export SUMO_HOME=${SUMO_HOME:-/usr/share/sumo}
 export PYTHONPATH="$SUMO_HOME/tools:$PYTHONPATH"
 
-OUT=results/pcft_phase
-RUNS=results/pcft_runs
+OUT=${OUT:-results/pcft_phase}
+RUNS=${RUNS:-results/pcft_runs}
 mkdir -p $OUT $RUNS
 DRIVER=$OUT/driver6.log
-MAX_CONCURRENT=3
+MAX_CONCURRENT=${MAX_CONCURRENT:-3}
 SEEDS="${SEEDS:-3 7 11 17 21 25}"
 FED_ROUNDS=8
 

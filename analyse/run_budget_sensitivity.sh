@@ -26,11 +26,12 @@ cd "$(dirname "$0")/.."
 export SUMO_HOME=${SUMO_HOME:-/usr/share/sumo}
 export PYTHONPATH="$SUMO_HOME/tools:$PYTHONPATH"
 
-OUT=results/budget_sens
-RUNS=results/budget_runs
+OUT=${OUT:-results/budget_sens}
+RUNS=${RUNS:-results/budget_runs}
+ARMS="${ARMS:-phase indexed frap}"   # sec 115 re-run: ARMS="phase indexed"
 mkdir -p $OUT $RUNS
 DRIVER=$OUT/driver.log
-MAX_CONCURRENT=3
+MAX_CONCURRENT=${MAX_CONCURRENT:-3}
 SEEDS="${SEEDS:-3 7 11}"
 ROUNDS="${ROUNDS:-20}"
 
@@ -92,9 +93,7 @@ PY
 
 log "budget + FRAP batch starting: seeds=$SEEDS rounds=$ROUNDS arms=phase,indexed,frap"
 for SEED in $SEEDS; do
-  throttle; run_arm phase   "$SEED"
-  throttle; run_arm indexed "$SEED"
-  throttle; run_arm frap    "$SEED"
+  for ARM in $ARMS; do throttle; run_arm "$ARM" "$SEED"; done
 done
 drain
 log "BUDGET + FRAP BATCH DONE"
