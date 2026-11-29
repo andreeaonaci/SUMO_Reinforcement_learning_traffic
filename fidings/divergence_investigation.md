@@ -8629,6 +8629,37 @@ configs and writes tripinfo -> `baselines/braun/trip_metrics.py` metrics; (4) op
 6 seeds with its own code for variance (2000 training steps each); (5) ask the authors for the
 workshop-paper code (user action).
 
+## 115. Turn-direction flags were corrupted in every learned run; fixed, 3 s results being re-run (2026-11-30)
+
+**Found while drawing the paper's system figure from a recorded decision** (grid4x4, C1,
+t=1895 s): phase descriptor feature 9 (`frac_right`) read 1.0 for phases that release only left
+turns.
+
+- **Cause.** `environments/federated_env.py::_infer_turn_direction` scanned EVERY string field
+  of traci's `lane.getLinks()` tuple for a direction letter. The tuple is
+  `(toLane, hasPrio, isOpen, hasFoe, via, STATE, DIRECTION, length)`, and the signal-state
+  character shares letters with direction codes: `'r'` (red) was read as right, `'s'` (stop)
+  as straight. Verified on grid4x4: lane `C2C1_2` (a pure left-turn lane, red at t=0) returned
+  `is_left=is_right=True`.
+- **Consequences.** (1) `is_right` was set for any lane with a red link at that tick, so it
+  tracked signal state, not geometry; (2) phase features 7-9 were lane-level (all movements of a
+  green lane), not the movements the phase releases; (3) the same flags enter `own_obs` lane
+  features, so the **indexed head is affected too**. FRAP (movement pressure + union phase),
+  max pressure, fixed time and Braun do not read these flags and are unaffected.
+- **Fix.** Direction read by position (index 6) and canonicalized (`t`/`L` -> left, `R` ->
+  right); phase features 7-9 now count the direction of each green LINK of the phase
+  (`_link_direction`), lane flags remain lane-level but correct. Checked on all four rescofull
+  networks: grid4x4 protected-left phases now read (0, 1, 0), through+right phases (0.5, 0, 0.5).
+  60 existing tests pass.
+- **Every learned number in the paper predates the fix.** Re-run, all skip-or-resume, driver
+  `analyse/run_turnfix.sh` -> `results/turnfix/`: rescofull phase + indexed x 6 seeds (exact
+  sec-100 flags incl. `--q_entropy_weight 0.05`, which the paper's settings table had wrongly
+  attributed only to 2 s runs); trip-level eval on holdout, cologne3, ingolstadt7 and the seven
+  unseen networks; y3 roster x 12; unseen fine-tune (1/3/10 ep.); holdout fine-tune dose; ensemble.
+  2 s internal experiments (control, triple demand, 20-round budget, curriculum, diversity) are a
+  second wave. The 41-intervention inventory cannot be re-run and stays historical (indexed head,
+  pre-fix flags) -- say so in the paper.
+
 ## Open questions / next steps
 
 **RESTORED 2026-09-05: this section's own header was accidentally deleted by an earlier edit

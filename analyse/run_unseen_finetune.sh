@@ -24,7 +24,9 @@ M=/mnt/c/users/Deea/SUMO_2/SUMO_Reinforcement_learning_traffic/SUMO_Reinforcemen
 MAX_CONCURRENT=${MAX_CONCURRENT:-6}
 NETS=${*:-"ingolstadt21 cologne8 cologne1"}
 EPISODES=${EPISODES:-1}
-if [ "$EPISODES" = 1 ]; then ROOT=results/unseen_ft; else ROOT=results/unseen_ft_e$EPISODES; fi
+if [ "$EPISODES" = 1 ]; then ROOT=${ROOT:-results/unseen_ft}; else ROOT=${ROOT:-results/unseen_ft_e$EPISODES}; fi
+# CKMAP=<file of "seed checkpoint" lines> replaces the sec-100 checkpoints (turn-flag re-run, sec 115).
+CKMAP=${CKMAP:-}
 declare -A CK=([3]=1483406 [7]=1483410 [11]=1483409 [17]=1491576 [21]=1491628 [25]=1491714)
 
 throttle() { while [ "$(jobs -rp | wc -l)" -ge "$MAX_CONCURRENT" ]; do sleep 15; done; }
@@ -35,7 +37,9 @@ for net in $NETS; do
   out=$ROOT/$net
   mkdir -p "$out"
   for seed in 3 7 11 17 21 25; do
-    ck=$(ls "$M"/run_2026_09_09-*_"${CK[$seed]}"/global_round_005.pth)
+    if [ -n "$CKMAP" ]; then ck=$(awk -v s=$seed '$1==s{print $2}' "$CKMAP"); else
+    ck=$(ls "$M"/run_2026_09_09-*_"${CK[$seed]}"/global_round_005.pth); fi
+    [ -f "$ck" ] || { echo "missing checkpoint for seed $seed"; continue; }
     ckdir=$out/ckpt_s$seed
     res=$out/ours_${stem}_phase_ckpt_s$seed.json
     [ -f "$res" ] && continue

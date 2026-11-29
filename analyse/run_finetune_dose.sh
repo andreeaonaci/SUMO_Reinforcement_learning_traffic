@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 export SUMO_HOME=${SUMO_HOME:-/usr/share/sumo}
 export PYTHONPATH="$SUMO_HOME/tools:$PYTHONPATH"
 
-OUT=results/finetune_dose
+OUT=${OUT:-results/finetune_dose}
 mkdir -p $OUT
 DRIVER=$OUT/driver.log
 MAX_CONCURRENT=2
@@ -38,6 +38,10 @@ declare -A CKPT=(
   [21]="$MAIN/run_2026_09_09-02_09_32_1491628/global_round_005.pth"
   [25]="$MAIN/run_2026_09_09-02_09_34_1491714/global_round_005.pth"
 )
+# CKMAP=<file of "seed checkpoint" lines> replaces the table above (sec 115 re-run).
+if [ -n "${CKMAP:-}" ]; then
+  while read -r s c; do CKPT[$s]="$c"; done < "$CKMAP"
+fi
 SEEDS="${SEEDS:-3 7 11}"
 
 log() { echo "=== [$(date '+%F %T')] $* ===" >> $DRIVER; }

@@ -543,12 +543,16 @@ class PhaseFeatureExtractor:
                     if ch not in "Gg" or i >= len(raw_lanes):
                         continue
                     in_l.append(raw_lanes[i])
+                    to_lane = via = None
                     if i < len(links) and links[i]:
                         # (fromLane, toLane, viaLane) -- index 2 is the VIA lane,
-                        # NOT a direction code. Turn direction comes from the Lane
-                        # objects instead (see extract), which already carry
-                        # is_left/is_straight/is_right from _infer_turn_direction.
-                        out_l.append(links[i][0][1])
+                        # NOT a direction code.
+                        to_lane, via = links[i][0][1], links[i][0][2]
+                        out_l.append(to_lane)
+                    # Direction of THIS link (the movement the phase releases),
+                    # not of every movement its lane carries. One entry per
+                    # green link, aligned with in_l.
+                    dirs.append(_link_direction(traci, raw_lanes[i], to_lane, via))
                 out.append((in_l, out_l, dirs))
         except Exception:
             logger.debug("Phase-lane resolution failed for ts=%s", ts_id, exc_info=True)
@@ -571,15 +575,21 @@ class PhaseFeatureExtractor:
                 continue
             q = w = occ = 0.0
             n_str = n_left = n_right = 0
+            if len(dirs) == len(in_l):
+                # Movement composition of the green LINKS (fig. 1 / sec IV-B).
+                n_str = sum(d == "s" for d in dirs)
+                n_left = sum(d == "l" for d in dirs)
+                n_right = sum(d == "r" for d in dirs)
             for lid in in_l:
                 lane = by_id.get(lid)
                 if lane is not None:
                     q += lane.queue
                     w += lane.waiting_time
                     occ += lane.occupancy
-                    n_str += int(lane.is_straight)
-                    n_left += int(lane.is_left)
-                    n_right += int(lane.is_right)
+                    if len(dirs) != len(in_l):
+                        n_str += int(lane.is_straight)
+                        n_left += int(lane.is_left)
+                        n_right += int(lane.is_right)
                 elif traci is not None:
                     try:
                         q += float(traci.lane.getLastStepHaltingNumber(lid))
@@ -616,31 +626,64 @@ class PhaseFeatureExtractor:
         return feats
 
 
-def _infer_turn_direction(traci_module, lane_id: str) -> Tuple[bool, bool, bool]:
-    """Best-effort turn-movement classification from traci link direction
-    codes. Returns (is_left, is_straight, is_right); defaults to
-    "straight" if the API can't be queried (fail open, never raises)."""
+# traci/libsumo ``lane.getLinks`` tuple layout (extended form, SUMO >= 1.0):
+#   (approachedLane, hasPrio, isOpen, hasFoe, approachedInternal,
+#    state, direction, length)
+# ``state`` is the link's CURRENT signal state ('G', 'g', 'r', 'y', 's', ...)
+# and shares letters with the direction codes ('r' = red vs 'r' = right,
+# 's' = stop vs 's' = straight). Read the direction by POSITION only.
+# Until 2026-11-30 this function scanned every string field of the tuple, so
+# any lane with a red link was flagged as a right turn (fidings sec 115).
+_LINK_STATE_IDX = 5
+_LINK_DIR_IDX = 6
+
+
+def _canon_direction(code) -> str:
+    """SUMO direction code -> 'l' / 's' / 'r'. Turnaround counts as left,
+    partial left/right ('L'/'R') as left/right; anything else as straight."""
+    c = str(code)
+    if c in ("l", "L", "t", "T"):
+        return "l"
+    if c in ("r", "R"):
+        return "r"
+    return "s"
+
+
+def _lane_link_directions(traci_module, lane_id: str):
+    """[(toLane, viaLane, 'l'|'s'|'r'), ...] for every link leaving lane_id."""
+    out = []
+    for link in traci_module.lane.getLinks(lane_id):
+        if len(link) > _LINK_DIR_IDX:
+            out.append((link[0], link[4], _canon_direction(link[_LINK_DIR_IDX])))
+    return out
+
+
+def _link_direction(traci_module, from_lane: str, to_lane, via) -> str:
+    """Direction of the single link from_lane -> to_lane (via ``via``)."""
     try:
-        links = traci_module.lane.getLinks(lane_id)
+        cands = _lane_link_directions(traci_module, from_lane)
+    except Exception:
+        return "s"
+    for t, v, d in cands:
+        if t == to_lane and (via is None or v == via):
+            return d
+    for t, v, d in cands:
+        if t == to_lane:
+            return d
+    return "s"
+
+
+def _infer_turn_direction(traci_module, lane_id: str) -> Tuple[bool, bool, bool]:
+    """Turn movements a lane carries, from SUMO's per-link direction codes.
+    Returns (is_left, is_straight, is_right); defaults to straight if the API
+    can't be queried (fail open, never raises)."""
+    try:
+        dirs = {d for _, _, d in _lane_link_directions(traci_module, lane_id)}
     except Exception:
         return (False, True, False)
-
-    if not links:
+    if not dirs:
         return (False, True, False)
-
-    # traci link tuples include a direction code, typically one of
-    # 'l' (left), 's' (straight), 'r' (right), 't' (turnaround), etc.,
-    # at a fixed position depending on traci version. Scan defensively.
-    dir_codes = []
-    for link in links:
-        for field_ in link:
-            if isinstance(field_, str) and field_ in ("l", "s", "r", "t", "L", "R", "S", "T"):
-                dir_codes.append(field_.lower())
-
-    is_left = "l" in dir_codes or "t" in dir_codes
-    is_right = "r" in dir_codes
-    is_straight = "s" in dir_codes or not (is_left or is_right)
-    return (is_left, is_straight, is_right)
+    return ("l" in dirs, "s" in dirs, "r" in dirs)
 
 
 # ---------------------------------------------------------------------------
