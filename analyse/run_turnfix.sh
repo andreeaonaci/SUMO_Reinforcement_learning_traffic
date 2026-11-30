@@ -30,9 +30,10 @@ TF=results/turnfix
 mkdir -p $TF/markers $TF/logs $TF/eval
 DRIVER=$TF/driver.log
 SEEDS="3 7 11 17 21 25"
-STAGES=${STAGES:-"train eval y3 ft dose ens"}
+STAGES=${STAGES:-"eval ft dose ens"}   # y3 now runs in wave 2, concurrently
 TRAIN_CONC=${TRAIN_CONC:-4}
-EVAL_CONC=${EVAL_CONC:-8}
+EVAL_CONC=${EVAL_CONC:-10}
+FT_CONC=${FT_CONC:-4}
 COMMON="--parallel --pad_to_true_holdout --rounds 5 --local_episodes 2 --eval_every 1 \
 --eval_episodes 5 --lr 3e-4 --q_entropy_weight 0.05 --aggregation_strategy fedavg"
 
@@ -49,6 +50,9 @@ drain_train() {
   while pgrep -f "experiments.federated_training" > /dev/null; do sleep 30; done
 }
 throttle() { while [ "$(jobs -rp | wc -l)" -ge "$1" ]; do sleep 15; done; }
+# global: counts eval workers from every driver, including ones a killed driver left running
+neval() { pgrep -f "^python baselines/braun/eval_ours.py" | wc -l; }
+eval_throttle() { while [ "$(neval)" -ge "$1" ]; do sleep 15; done; }
 
 train_one() {   # tag base_dir extra_flags
   local tag=$1
@@ -108,7 +112,9 @@ eval_one() {   # scenario ctrl extra_args
   mkdir -p "$out"
   local done_flag=$out/done_$name
   [ -f "$done_flag" ] && return
-  throttle $EVAL_CONC
+  # already running (left over from a previous driver): its own subshell writes the flag
+  pgrep -f -- "eval_ours.py $ctrl --base_dir .*--out_dir $out( |\$)" > /dev/null && return
+  eval_throttle $EVAL_CONC
   ( OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python baselines/braun/eval_ours.py "$ctrl" \
         --base_dir environments_rescofull --pad_to_true_holdout --episodes 5 \
         --out_dir "$out" $extra > "$out/job_$name.log" 2>&1
@@ -135,17 +141,17 @@ stage_eval() {
       eval_one "$scen" "$c" "$extra"
     done
   done
-  wait
-  log "EVAL DONE"
+  # no blocking wait: fine-tuning starts while the last evals finish
+  log "EVAL ALL LAUNCHED"
 }
 
 stage_ft() {
   local P
   P=$(ckmap rf_phase)
-  CKMAP=$P ROOT=$TF/unseen_ft MAX_CONCURRENT=6 bash analyse/run_unseen_finetune.sh \
+  CKMAP=$P ROOT=$TF/unseen_ft MAX_CONCURRENT=$FT_CONC bash analyse/run_unseen_finetune.sh \
       ingolstadt21 cologne8 cologne1 >> $TF/logs/ft.log 2>&1
   for E in 3 10; do
-    CKMAP=$P EPISODES=$E ROOT=$TF/unseen_ft_e$E MAX_CONCURRENT=6 bash analyse/run_unseen_finetune.sh \
+    CKMAP=$P EPISODES=$E ROOT=$TF/unseen_ft_e$E MAX_CONCURRENT=$FT_CONC bash analyse/run_unseen_finetune.sh \
         ingolstadt21 >> $TF/logs/ft.log 2>&1
   done
   log "FT DONE"
