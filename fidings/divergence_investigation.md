@@ -8660,6 +8660,27 @@ turns.
   second wave. The 41-intervention inventory cannot be re-run and stays historical (indexed head,
   pre-fix flags) -- say so in the paper.
 
+**Result, stage 1 (2026-11-30 19:47): rescofull training re-run, 6 seeds x 2 heads, all exit 0.**
+Test-network (grid4x4, 3 s) reward, mean +- SE over seeds:
+
+| arm | best | final | final seeds better than max pressure (-0.380) |
+|---|---:|---:|---:|
+| phase, PRE-fix (sec 100) | -0.128 +- 0.011 | -0.161 +- 0.026 | 6/6 |
+| **phase, fixed flags** | **-0.220 +- 0.024** | **-0.337 +- 0.068** | **4/6** |
+| indexed, fixed flags | ~-8740 | ~-9340 | 0/6 (gridlock, unchanged) |
+
+- **The headline survives**: indexed vs phase is still four orders of magnitude.
+- **The fixed flags made the phase head WORSE** (final -0.337 vs -0.161, |diff|/SE 2.43). Against
+  max pressure the final round is now a TIE (|diff|/SE 0.64, 4/6 seeds better); every seed's BEST
+  round is still better than max pressure. The paper's "beats max pressure on reward on every seed,
+  best and final" no longer holds for the final round.
+- Hypothesis, UNTESTED: the buggy `is_right` flag was effectively "this lane has a red link now",
+  i.e. per-lane current signal state, which the observation otherwise does not carry per lane. The
+  correct flags removed that information. Testable by adding per-lane signal state as an explicit,
+  correctly-computed feature.
+- Trip-level evaluation (delay / waiting / completion) running; claims vs max pressure on delay and
+  waiting time must wait for it.
+
 ## Open questions / next steps
 
 **RESTORED 2026-09-05: this section's own header was accidentally deleted by an earlier edit
