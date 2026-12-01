@@ -32,8 +32,8 @@ FIXED_TIME = 2.730
 
 # Identity colours shared with the TikZ diagrams (\definecolor acc / fail in main.tex).
 # Validated with the dataviz skill's checks: CVD dE 20.5, normal-vision dE 20.8.
-PHASE_C = "#A85A0A"
-INDEX_C = "#7A2E6E"
+PHASE_C = "#CC3311"   # same identity colours as fig_results / fig_traffic
+INDEX_C = "#8A8A8A"
 INK = "#222222"
 MUTED = "#6B6B6B"
 GRID = "#E6E6E6"
@@ -49,10 +49,25 @@ def load(results, pid):
     raise FileNotFoundError("no run dir ending in _%s under %s" % (pid, results))
 
 
+def load_dir(d):
+    with open(os.path.join(d, "federated_history.json")) as fh:
+        return json.load(fh)
+
+
+def turnfix_runs(arm):
+    """{seed: run_dir} from analyse/run_turnfix.sh markers (fidings sec 115)."""
+    root = os.path.join(os.path.dirname(DEFAULT_RESULTS))
+    out = {}
+    for seed in (3, 7, 11, 17, 21, 25):
+        m = os.path.join(root, "results/turnfix/markers/rf_%s_s%d.rundir" % (arm, seed))
+        out[seed] = os.path.join(root, open(m).read().strip())
+    return out
+
+
 def costs(results, runs):
     per_seed = []
     for _seed, pid in sorted(runs.items()):
-        h = load(results, pid)
+        h = load_dir(pid) if os.path.isdir(str(pid)) else load(results, pid)
         per_seed.append([-r for r in h["eval_reward"]])
     n_rounds = {len(c) for c in per_seed}
     assert len(n_rounds) == 1, "runs disagree on round count: %s" % n_rounds
@@ -63,11 +78,13 @@ def costs(results, runs):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--results", default=DEFAULT_RESULTS)
+    ap.add_argument("--turnfix", action="store_true",
+                    help="use the re-run after the turn-flag fix (results/turnfix markers)")
     ap.add_argument("--out", default=os.path.join(os.path.dirname(__file__), "fig_zeroshot.pdf"))
     args = ap.parse_args()
 
     plt.rcParams.update({
-        "font.family": "serif", "font.serif": ["Times New Roman", "Times", "STIXGeneral", "DejaVu Serif"],
+        "font.family": "serif", "font.serif": ["Liberation Serif", "Times New Roman", "STIXGeneral", "DejaVu Serif"],
         "mathtext.fontset": "stix", "font.size": 8, "axes.labelsize": 8,
         "xtick.labelsize": 7, "ytick.labelsize": 7, "legend.fontsize": 7,
         "axes.edgecolor": MUTED, "axes.linewidth": 0.6, "xtick.color": MUTED, "ytick.color": MUTED,
@@ -77,7 +94,8 @@ def main():
     fig, ax = plt.subplots(figsize=(3.45, 2.15))
     for key, colour, marker, label in (("indexed", INDEX_C, "s", "Indexed"),
                                        ("phase", PHASE_C, "o", "Phase-relational (ours)")):
-        mean, lo, hi = costs(args.results, RUNS[key])
+        runs = turnfix_runs("phase" if key == "phase" else "idx") if args.turnfix else RUNS[key]
+        mean, lo, hi = costs(args.results, runs)
         x = list(range(1, len(mean) + 1))
         ax.fill_between(x, lo, hi, color=colour, alpha=0.16, linewidth=0)
         ax.plot(x, mean, color=colour, linewidth=1.6, marker=marker, markersize=4.2,
@@ -92,7 +110,7 @@ def main():
     ax.set_xlim(0.8, 5.0)
     ax.set_xticks([1, 2, 3, 4, 5])
     ax.set_xlabel("Training round")
-    ax.set_ylabel(r"Holdout cost ($-$reward, log)")
+    ax.set_ylabel(r"Test-network cost ($-$reward, log)")
     ax.grid(axis="y", which="major", color=GRID, linewidth=0.5)
     ax.set_axisbelow(True)
     for side in ("top", "right"):
