@@ -106,6 +106,20 @@ produces the same shape regardless of topology:
 The network (`agents/networks.py::NeighborAttentionQNetwork`) never sees which city/topology an
 observation came from — everything topology-specific is expressed purely through the masks.
 
+- `phase_feats (A_MAX, 10)` — per-candidate-phase descriptor from
+  `environments/federated_env.py::PhaseFeatureExtractor` (pressure, queue, wait, occupancy, lane
+  count, is-current, elapsed green, straight/left/right shares). Turn directions come from the
+  link record's direction field via `_link_direction` (never the state char — §115 bug).
+- Output heads: default = indexed (one row per phase number); `--phase_relational` = one shared
+  scorer over `[h ‖ φ(k)]` (the paper's method); `--frap_head` = ported MPLight/FRAP baseline.
+
+Paper headline command (§100/§115; `--q_entropy_weight` defaults to 0 so it must be passed):
+```bash
+python -m experiments.federated_training --parallel --pad_to_true_holdout --rounds 5 \
+    --local_episodes 2 --eval_every 1 --eval_episodes 5 --lr 3e-4 --q_entropy_weight 0.05 \
+    --aggregation_strategy fedavg --base_dir environments_rescofull --phase_relational --seed 3
+```
+
 `CommDropoutWrapper` (`federated/comm_dropout.py`) sits around the environment during both
 training and eval and corrupts `neighbor_mask`/`neighbor_obs` per `p_link`/`p_isolate`/
 `p_hop_cutoff`, simulating unreliable inter-intersection communication.
@@ -196,83 +210,84 @@ which had gone stale):
   implemented and tested* FedProx proximal term, `DQNAgent.mu` — see next bullet — which is real
   and unaffected by this deletion.
 
-## RESUME HERE (as of 2026-09-26 — check this is still current before trusting it)
+## RESUME HERE (as of 2026-12-01 — check this is still current before trusting it)
 
-### DONE: Braun 2026 comparison at six seeds (§110, §110b) — nothing is running
+Everything is committed and pushed to `origin/next_phases`; `git pull` first.
 
-Historical note below kept for how it was run.
+### RUNNING NOW: the last two stages of the turn-flag re-run (§115)
 
-Remaining queue as of 2026-09-27 17:00: `native` seeds 17/21/25 (ETA ≈ 22:00); `synthfb`
-17/21/25 trained but not yet evaluated. Finish with
-`baselines/braun/run_eval_braun.sh {grid4x4,cologne3,ingolstadt7}` then
-`python3 baselines/braun/aggregate.py` (both skip-or-resume).
+Curriculum (PCFT vs plain FedAvg, 18 runs) is running; diversity (7 vs 3 training cities,
+eval on triple demand) starts after it. Both are skip-or-resume. If the chain dies, relaunch:
 
-Run by a separate agent. Braun's code is pinned at commit `ea47985` (the snapshot his paper
-cites), downloaded as a tarball to `/home/deea/external/GNN-Traffic-Signal-Control-ea47985...`
-— **it has no LICENSE file, so it must never be copied into this repo**; adapters import from
-that path. New files land in `baselines/braun/` and `results/braun/`, **uncommitted until
-reviewed**. The design point that governs every comparison: **Braun discards the network's
-signal program and synthesizes phases as every maximal conflict-free movement set**, a
-different (usually larger) action space than RESCO, FRAP, max-pressure-as-we-run-it, or
-`--phase_relational`. So the comparison needs his max-pressure over *his* synthesized phases
-as a control, or learner and action space are confounded. Metrics must be simulator-level
-(delay/trip/completion/wait via `eval_paper_metrics.py`'s computation) — our training reward
-can't be produced by his code. Nothing else is running.
+```bash
+OUT=results/turnfix/pcft_phase RUNS=results/turnfix/pcft_runs SEEDS="3 7 11 17 21 25" \
+  MAX_CONCURRENT=3 bash analyse/run_pcft_phase6.sh
+OUT=results/turnfix/diversity_dense RUNS=results/turnfix/diversity_runs_dense \
+  EVAL_BASE=environments_dense SEEDS="3 7 11 17 21 25" bash analyse/run_diversity.sh
+```
 
-Everything below is committed and pushed to `origin/next_phases`. **The main checkout may be
-behind — `git pull` first.** All work since 2026-09-09 lives in the worktree branch
-`worktree-rescofull-writeup`, already merged into `origin/next_phases`.
+When they finish: fill the two `% TODO(turnfix)` sections of `paper/main.tex` (§VII-A
+curriculum, §VII-B diversity) and extend fidings §115 (it so far records only stage 1 — the
+full re-run numbers are in the block below and in the paper). Every other stage is done.
 
-### READ FIRST: concurrent work exists, found 2026-09-23
-
-**Braun, "A graph-based control interface for traffic signals on heterogeneous road
-networks," arXiv:2607.21831, July 2026.** A shared graph network scores individual
-movements; each junction converts those scores into its own variable-sized legal
-phase set through a deterministic incidence matrix, so parameter shapes are
-independent of junction action count. **That is the same structural commitment as
-`--phase_relational`, reached independently, two months before we found it.**
-
-It does not scoop the contribution — different learner (policy gradient over a
-movement graph vs. value-based per-phase descriptor), different construction, and
-**no counterpart to §98's dead-row control**, which is what actually carries this
-paper. But any submission on this topic that omits it looks negligent. Cited and
-distinguished in Related Work as of `paper/main.tex`. Its reported sensitivity to a
-**signal-coverage distribution shift independently corroborates §103b's coverage
-account for FRAP**, which was flagged here as well-supported but unproven.
-
-Also added and previously missing: X-Light (IJCAI 2024, cross-city TSC).
-
-### READ FIRST (2026-12-01): every learned number below was re-run after the turn-flag fix (§115)
+### THE TURN-FLAG FIX (§115) — every learned number before 2026-11-30 is superseded
 
 `_infer_turn_direction` read the link's signal-state char as a direction (`'r'` = red → right
-turn), corrupting φ features 8–10 and the own-lane turn flags. Fixed in `057bde0`; all learned
-results re-run under `results/turnfix/` (drivers `analyse/run_turnfix.sh`,
-`analyse/run_turnfix_wave2.sh`). **Where the tables below disagree with this block, this block
-wins.** FRAP was not re-run (its input is movement pressure + current phase only).
+turn), corrupting φ features 8–10 and the own-lane turn flags of BOTH heads. Fixed in
+`057bde0`. All learned results were re-run under `results/turnfix/` (drivers
+`analyse/run_turnfix.sh`, `analyse/run_turnfix_wave2.sh`; markers in
+`results/turnfix/markers/`, trip evals in `results/turnfix/eval/<scenario>/`). FRAP was not
+re-run (its input is movement pressure + current phase only). The 41 pre-phase interventions
+(`tab:inventory`) were not re-run and are reported as recorded. **Where the historical tables
+further down disagree with this block, this block wins.**
 
 - **Hold:** headline vs indexed (grid4x4 98.7% vs 21% completion; 18.7–67.8 SE across five
   settings, 6/6); §98 dead-rows control (indexed −9450 four-phase vs −9187 grid4x4, 0.40);
   budget (indexed still 4 orders behind at 20 rounds, 10.24/15.53); phase beats FRAP best-round
-  6/6 (2.68), final tie (1.38); Braun 2.2–6.1x lower delay, every seed.
+  6/6 (2.68), final tie (1.38); Braun 2.2–6.1x lower delay, every seed; cologne3 delay 21.7 s
+  ≈ RESCO IPPO/IDQN (22.1/24.0) at 94.9% completion.
 - **Lost:** any win over `max_pressure`. grid4x4 delay 47.9 vs 40.2 s (3.81, 0/6), waiting
   tied (24.0 vs 22.8, 0.87); reward best-round better 6/6 but final tie (−0.337 vs −0.380,
-  0.64). Cologne nets: mp lower delay too. **Claim "comes close to max pressure", never "beats".**
+  0.64). cologne1/cologne8: mp lower delay too (1.95/2.52). **Say "comes close to max
+  pressure", never "beats".**
 - **Changed:** fine-tuning on the test network no longer *reverses* — it is a null (−0.317 →
-  −0.282, 0.65; r=−0.97, deficit recovery). Ensemble vote no longer matches best member
-  (−0.24 vs member mean −0.317, 1.43). SWA still collapses (−2.16).
-- **Pending:** curriculum (`results/turnfix/pcft_phase`) and diversity
-  (`results/turnfix/diversity_dense`); the paper marks both `TODO(turnfix)`.
+  −0.282, 0.65; r=−0.97, deficit recovery); unseen-network fine-tune and dose: all ≤1.89 SE.
+  Ensemble vote no longer matches its best member (−0.24 vs member mean −0.317, 1.43). SWA
+  still collapses (−2.16). ingolstadt21 still the failure case (136.2 s at 82.0%).
+- **Open hypothesis, untested:** the bug set a lane's "right" flag whenever it had a red link,
+  i.e. it leaked per-lane signal state, which may be why the phase head was *better* before the
+  fix (final −0.161 vs −0.337, 2.43). Testing it means adding a proper "red now" feature and one
+  more 6-seed training (~5 h). Optional; the user did not want further re-runs unprompted.
 
-### THE HEADLINE, in one paragraph
+### Braun 2026 — concurrent work, compared at six seeds (§110, §110b)
+
+**Braun, "A graph-based control interface for traffic signals on heterogeneous road
+networks," arXiv:2607.21831, July 2026.** A shared graph network scores individual movements;
+each junction converts them into its own legal phase set, so parameter shapes are independent
+of junction action count — the same structural commitment as `--phase_relational`, reached
+independently, two months earlier. It does not scoop the contribution (different learner and
+construction, **no counterpart to §98's dead-row control**), but omitting it would look
+negligent; cited and distinguished in Related Work. Its sensitivity to signal coverage
+corroborates §103b's coverage account for FRAP. Also cited: X-Light (IJCAI 2024).
+
+Braun's code is pinned at `ea47985`, downloaded to
+`/home/deea/external/GNN-Traffic-Signal-Control-ea47985...` — **it has no LICENSE file, so it
+must never be copied into this repo**; adapters in `baselines/braun/` import from that path. He
+synthesizes phases as every maximal conflict-free movement set (`synthfb`, 17 phases on grid4x4
+vs 8); `native` restricts him to the network's own program. Paper headline uses `synthfb`
+(the method as published), `fig:results` plots `native` (his stronger arm). Evaluations:
+`.claude/worktrees/rescofull-writeup/results/braun/eval/braun_<net>_<arm>_s*_it0085_sample.json`.
+
+### THE HEADLINE, in one paragraph (post-fix)
 
 The action representation is the binding constraint on cross-topology generalization.
-`--phase_relational` (a movement-relational readout derived automatically from the simulator)
-beats a positionally-indexed head by four orders of magnitude zero-shot on an unseen topology,
-**confirmed at 6 seeds on five configurations**, and beats it in-distribution too. It also beats
-`max_pressure` zero-shot. What it does NOT do is beat `max_pressure` in-distribution on every
-scenario, and it is not a novel architecture — see the claim ledger.
+`--phase_relational` (a phase-relational read-out whose phase features are computed from the
+simulator) beats a positionally-indexed head by four orders of magnitude zero-shot on an unseen
+topology, **at 6 seeds on five configurations**, and beats it in-distribution too. It comes
+close to `max_pressure` but does not beat it (lower delay for mp on every unseen RESCO
+network), and it is not a novel architecture — see the claim ledger.
 
-### What was established 2026-09-09 → 09-16
+### What was established 2026-09-09 → 09-16 (PRE-FIX numbers, historical — see §115 block above)
 
 | § | finding | rigor |
 |---|---|---|
@@ -296,17 +311,16 @@ scenario, and it is not a novel architecture — see the claim ledger.
 
 ### The claim ledger — what can and cannot be said
 
-**CAN claim (fully supported):** the action representation is the binding constraint (§98's
-dead-rows control: indexed still gridlocks with every usable row fully trained); phase-relational
-~~beats `max_pressure` zero-shot~~ **(pre-fix; after §115 it comes close but does not beat
-max pressure — see READ FIRST above)**; beats Braun 2026's released code on every RESCO scenario in
-delay (§110, 3-seed screen, not RESCO-comparable for his synthesized-phase arm); training-topology diversity does not help
-(§108b); the gap survives 2.5-4x budget (§103);
-the gap holds in-distribution too, *while arriving more traffic*, so the true gap is wider (§103b);
-phase-relational is far more stable (per-seed delay 19.7-23.0 vs indexed's 25.7-232.2); ~20 prior
-interventions were floor effects — **now TWO measurements, not an inference** (§102 curriculum,
-§105 fine-tuning — and §105 was the largest effect in the entire corpus); six evaluation
-artifacts, each of which produced a plausible wrong number (§25, §95a, §95b, §99, §100b, §101b).
+**CAN claim (fully supported, post-fix):** the action representation is the binding constraint
+(§98's dead-rows control: indexed still gridlocks with every usable row fully trained); the gap
+to the indexed head holds on five configurations at 6 seeds, in-distribution too, and survives
+4x budget (§103/§115); FRAP also transfers (independent confirmation); phase-relational beats
+fixed time on the unseen Cologne networks (30–34% lower delay); has 2.2–6.1x lower delay than
+Braun 2026's released code (not RESCO-comparable for his synthesized-phase arm); is far more
+stable across seeds (cologne3 per-seed delay 19.9–23.4 vs indexed 29.5–188.5); the two
+strongest pre-phase interventions (curriculum, fine-tuning) do not survive on the new head
+(curriculum post-fix still pending); seven evaluation/implementation errors, each of which
+produced a plausible wrong number (§25, §95a, §95b, §99, §100b, §101b, §115).
 
 **CAN claim with the caveat in the same sentence:** "we require no per-intersection configuration
 where the closest prior art does" — this is a **capability** claim; §103's best-round win over FRAP
@@ -315,7 +329,8 @@ is the parity evidence, but §103's final-round comparison does **not** clear th
 **CANNOT claim:** better than SOTA; a novel architecture (FRAP 2019, AttendLight 2020); novel
 zero-shot transfer (MuJAM 2022, TransferLight Dec 2024); novel federated TSC or clustered
 aggregation (HFRL 2025); PCFT as a contribution (ICCV 2023 owns client curricula, and §102 shows it
-hurts); in-distribution competitiveness with `max_pressure`; any absolute Ingolstadt number without
+hurts); **beating `max_pressure` on any metric at the final round** (post-fix: comes close only);
+that the ensemble beats its members (post-fix 1.43); any absolute Ingolstadt number without
 §101b's missing-phase disclosure.
 
 ### Three rules that must survive
@@ -341,32 +356,36 @@ hurts); in-distribution competitiveness with `max_pressure`; any absolute Ingols
 - `environments_divwide`, `environments_wide_clean` — leak-free diversity rosters.
 - `analyse/`: `run_resco_validation.sh`, `run_diversity.sh`, `run_rescofull_frap.sh`,
   `run_budget_sensitivity.sh`, `run_pcft_phase6.sh` — all skip-or-resume, safe to stop and relaunch.
+  `OUT`/`RUNS`/`CKMAP`/`ARMS` env overrides were added for §115.
+- `analyse/run_turnfix.sh` + `run_turnfix_wave2.sh` — the §115 re-run. They run concurrently:
+  global `pgrep`-based throttles (eval 10, train 5) plus a RAM guard (`MIN_FREE_GB=6`). Lesson:
+  sequential stage gates left the 12-thread / 23 GB machine half idle for hours — chain only
+  stages that actually depend on each other. Also: `pkill -f "^bash analyse/run_turnfix.sh"`
+  kills the driver's job subshells too (same cmdline), so their done-flags never get written.
 
 ### THE PAPER EXISTS — `paper/main.tex`, and it is the current deliverable
 
-A complete IEEEtran draft, **10 pages**, rewritten 2026-11-04 at the user's request: **plain,
-explicit, short sentences** (easy to review) and **ONE system figure** (`fig:arch`, top of
-page 2). 2026-11-30, at the user's request ("too many tables", "don't I need visual results?"):
-results are now mostly FIGURES — `fig:results` (delay vs completion, six networks,
-`diagrams/src/fig_results.py`), `fig:traffic` (grid4x4 snapshot + halted-vehicles series,
-`diagrams/src/rollout_trace.py` + `fig_traffic.py`), `fig:zeroshot` — and only five tables remain
-(networks, `tab:config`, `tab:zeroshot`, `tab:indist`, compact `tab:inventory`). The summary,
-hyperparameter, control, unseen, budget, Braun and curriculum tables were folded into text.
-Since 2026-11-30 `fig:arch` is `paper/figures/fig_overview.pdf`, generated by
-`diagrams/src/fig_overview.py` from one recorded decision (`diagrams/src/snapshot_state.py`);
-it is 7.0 in wide and included at natural size — never scale it. (`figures/fig_arch.tex`, the
-old TikZ version, is no longer used.) As of 2026-12-01 (`cb25cb7`) the paper carries the
-corrected §115 numbers and figures (9 pages); the turn-flag bug is listed as evaluation error 7,
-not as an implementation note. Curriculum and diversity are still pre-fix, marked
-`TODO(turnfix)`.
-Order: Introduction, Related Work, Problem Formulation, Method, Experimental Setup, Results,
-Analysis, Discussion and Limitations, Conclusion. Results = six questions, each written as
-Test / Result / Answer: §VI-A cause of failure (`tab:control`), §VI-B unseen test network
-(`tab:zeroshot`, 3 s only), §VI-C other unseen RESCO networks incl. one-episode fine-tune (one
-merged `tab:unseen`, §112b/§113c), §VI-D training networks (`tab:indist`), §VI-E longer training
-+ FRAP (`tab:budget`, 2 s), §VI-F Braun (`tab:braun`). Method arms are named Indexed /
-Phase-relational / FRAP (no A/B/C letters). 31 verified references, compiles clean from the repo
-root or `paper/` (`pdflatex` twice, no undefined refs).
+A complete IEEEtran draft, **9 pages**, written in **plain, explicit, short sentences** (user's
+request, 2026-11-04). Since 2026-11-30 (user: "too many tables", "don't I need visual
+results?") results are mostly FIGURES, all generated from `diagrams/src/` and copied to
+`paper/figures/`: `fig:arch` = `fig_overview.pdf` (the whole system drawn from one recorded
+decision, `snapshot_state.py` → `fig_overview.py`; 7.0 in wide, included at natural size —
+never scale it), `fig:results` (delay vs completion, six networks, `RESULTS=turnfix python
+fig_results.py`), `fig:traffic` (grid4x4 snapshot + halted series, `rollout_trace.py` →
+`fig_traffic.py`), `fig:zeroshot` (`paper/figures/plot_zeroshot.py --turnfix`). Pre-fix figure
+data is kept in `diagrams/src/data/prefix/`. Five tables remain: `tab:networks`, `tab:config`,
+`tab:zeroshot`, `tab:indist`, `tab:inventory`; the control, unseen, budget, Braun, curriculum
+and hyperparameter tables were folded into text. As of `cb25cb7` (2026-12-01) the paper
+carries the post-fix numbers; the turn-flag bug is evaluation error 7 in §VII, not an
+implementation note. Curriculum and diversity are still pre-fix, marked `% TODO(turnfix)`.
+Order: Introduction, Related Work, Problem Formulation, Method, Experimental Setup (incl. named
+*settings*: Benchmark, Benchmark timing, Internal, Four-phase control, Triple demand, Diversity,
+Unseen), Results, Analysis, Discussion and Limitations, Conclusion. Results = six questions,
+each Test / Result / Answer: §VI-A cause of failure, §VI-B unseen test network
+(`tab:zeroshot`, `fig:zeroshot`, `fig:traffic`), §VI-C other unseen networks + fine-tuning,
+§VI-D training networks (`tab:indist`), §VI-E longer training + FRAP, §VI-F Braun. Method arms
+are named Indexed / Phase-relational / FRAP. 31 verified references; compiles clean
+(`pdflatex` twice from `paper/`).
 Title: *Phase-Relational Q-Learning: Configuration-Free Traffic Signal Control Across
 Heterogeneous Intersection Topologies*. It also carries the setup/provenance tables, the
 41-intervention inventory, the evaluation-errors section and the limitations. **Do not start a
@@ -389,7 +408,7 @@ User's call, asked and answered. Deleting all 2s content would have removed the
 dead-rows control (§98 — the single strongest piece of evidence for the central
 claim), the budget table (§103), the curriculum reversal (§102), the triple-demand
 result (§97) and the entire 30-intervention inventory. They are kept and fenced
-instead: `paper/main.tex`'s Table IV (`tab:config`) records the yellow interval and
+instead: `paper/main.tex`'s `tab:config` records the yellow interval and
 external-comparability of **every** table in the paper, and each 2s table's own
 caption repeats "internal comparison, not to be set against published numbers."
 Rule 3 above is unaffected — fencing is what makes keeping them legitimate, and any
@@ -397,24 +416,18 @@ NEW table must be added to `tab:config` when it is added to the paper.
 
 ### NEXT, in priority order
 
-1. ~~Re-run §104 on a scenario with headroom.~~ **DONE and CONFIRMED at 6 seeds, §108/§108b.**
-   Diversity does not help (0.58/0.20/1.60, ≤2/6 seeds). Paper updated to the 6-seed numbers.
-2. ~~Re-test §93's ensemble on the phase-relational head.~~ **DONE 2026-09-20, §106 — it SPLITS.**
-   The majority vote survives but weaker than §93 (ties its best member at -0.12, beats the member
-   mean by 2.20x member-level SE; its value is *selection* — best-member performance without
-   needing to know which seed is best). The SWA weight-average **reverses hard**: -3.87, an order of
-   magnitude below the *worst* member, because independently seeded runs sit in different loss
-   basins and parameter averaging is only defined up to permutation symmetry. **This does NOT
-   implicate FedAvg** (its clients are broadcast from a common point each round and never leave a
-   shared basin) — say so explicitly anywhere §106 is cited, or a reader takes it as an indictment
-   of the method. Screen: one group of six, the §70 trap. **Still open: replicate on a disjoint seed
-   group** — §93 called for exactly this and it has never been run.
-3. **The paper needs no new compute.** §101's positioning decision stands: write the mechanism +
-   evaluation-artifacts paper, with phase-relational as constructive validation rather than the
-   novelty claim. Do NOT chase a performance claim against TransferLight.
-4. Open and untested: why phase-relational beats FRAP — §103 suggests *stability*, not capacity.
-   §103b's pressure-coverage hypothesis (FRAP's results track its % of movements with downstream
-   lanes across all four cities: 75/75/39/33) is well-supported but unproven.
+1. **Finish §115:** when curriculum and diversity complete (see RUNNING NOW), fill the two
+   `% TODO(turnfix)` sections and extend fidings §115 with the full re-run results. If the
+   curriculum now *helps*, the sentence "the two strongest do not survive" (Introduction,
+   §VII-A, Conclusion) must change.
+2. **Optional, user's call:** test the red-signal hypothesis (§115 block above) — a proper
+   per-lane "red now" feature, one 6-seed training of the phase head. Do not launch unasked.
+3. **The paper needs no other compute.** §101's positioning stands: mechanism +
+   evaluation-artifacts paper, phase-relational as constructive validation, not a performance
+   claim. Do NOT chase TransferLight or max pressure.
+4. Open and untested: why phase-relational beats FRAP (§103 suggests *stability*); §103b's
+   pressure-coverage hypothesis is supported but unproven. Ensemble replication on a disjoint
+   seed group (§93/§106) has never been run.
 
 ---
 
