@@ -45,10 +45,10 @@ drain() {   # wait until no job of this batch is left running
 }
 
 pcft_done() {   # order, seed -> 0 if all steps complete
-  python - "$1" "$2" <<'PY'
+  python - "$1" "$2" "$RUNS" <<'PY'
 import os, sys, torch
-order, seed = sys.argv[1], sys.argv[2]
-p = f"results/pcft_runs/{order}_s{seed}_phase/pcft_state.pt"
+order, seed, runs = sys.argv[1], sys.argv[2], sys.argv[3]
+p = f"{runs}/{order}_s{seed}_phase/pcft_state.pt"   # honour RUNS, not a hardcoded path
 if not os.path.exists(p):
     sys.exit(1)
 try:

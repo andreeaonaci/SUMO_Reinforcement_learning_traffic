@@ -210,25 +210,12 @@ which had gone stale):
   implemented and tested* FedProx proximal term, `DQNAgent.mu` — see next bullet — which is real
   and unaffected by this deletion.
 
-## RESUME HERE (as of 2026-12-01 — check this is still current before trusting it)
+## RESUME HERE (as of 2026-12-04 — check this is still current before trusting it)
 
-Everything is committed and pushed to `origin/next_phases`; `git pull` first.
-
-### RUNNING NOW: the last two stages of the turn-flag re-run (§115)
-
-Curriculum (PCFT vs plain FedAvg, 18 runs) is running; diversity (7 vs 3 training cities,
-eval on triple demand) starts after it. Both are skip-or-resume. If the chain dies, relaunch:
-
-```bash
-OUT=results/turnfix/pcft_phase RUNS=results/turnfix/pcft_runs SEEDS="3 7 11 17 21 25" \
-  MAX_CONCURRENT=3 bash analyse/run_pcft_phase6.sh
-OUT=results/turnfix/diversity_dense RUNS=results/turnfix/diversity_runs_dense \
-  EVAL_BASE=environments_dense SEEDS="3 7 11 17 21 25" bash analyse/run_diversity.sh
-```
-
-When they finish: fill the two `% TODO(turnfix)` sections of `paper/main.tex` (§VII-A
-curriculum, §VII-B diversity) and extend fidings §115 (it so far records only stage 1 — the
-full re-run numbers are in the block below and in the paper). Every other stage is done.
+Everything is committed and pushed to `origin/next_phases`; `git pull` first. **Nothing is
+running. The §115 re-run is complete** — every stage, including curriculum and diversity
+(finished 2026-12-03, written up in fidings §115b and in `paper/main.tex`; no
+`% TODO(turnfix)` remains).
 
 ### THE TURN-FLAG FIX (§115) — every learned number before 2026-11-30 is superseded
 
@@ -250,6 +237,11 @@ further down disagree with this block, this block wins.**
   tied (24.0 vs 22.8, 0.87); reward best-round better 6/6 but final tie (−0.337 vs −0.380,
   0.64). cologne1/cologne8: mp lower delay too (1.95/2.52). **Say "comes close to max
   pressure", never "beats".**
+- **Curriculum / diversity (§115b):** PCFT still does not help (FedAvg beats the proposed
+  order 3.42/3.40, 6/6; beats reverse 2.25/2.35 but drop-1 floor 1.51). The order is no longer a
+  null: reverse beats simplest-first on best round (3.02, robust), i.e. against the proposal.
+  Diversity still a null (best round 0.98; base seed 25 collapsed at the last two rounds, so
+  final/mean averages are unusable — quote best round).
 - **Changed:** fine-tuning on the test network no longer *reverses* — it is a null (−0.317 →
   −0.282, 0.65; r=−0.97, deficit recovery); unseen-network fine-tune and dose: all ≤1.89 SE.
   Ensemble vote no longer matches its best member (−0.24 vs member mean −0.317, 1.43). SWA
@@ -319,7 +311,7 @@ fixed time on the unseen Cologne networks (30–34% lower delay); has 2.2–6.1x
 Braun 2026's released code (not RESCO-comparable for his synthesized-phase arm); is far more
 stable across seeds (cologne3 per-seed delay 19.9–23.4 vs indexed 29.5–188.5); the two
 strongest pre-phase interventions (curriculum, fine-tuning) do not survive on the new head
-(curriculum post-fix still pending); seven evaluation/implementation errors, each of which
+(both confirmed post-fix); seven evaluation/implementation errors, each of which
 produced a plausible wrong number (§25, §95a, §95b, §99, §100b, §101b, §115).
 
 **CAN claim with the caveat in the same sentence:** "we require no per-intersection configuration
@@ -377,7 +369,7 @@ data is kept in `diagrams/src/data/prefix/`. Five tables remain: `tab:networks`,
 `tab:zeroshot`, `tab:indist`, `tab:inventory`; the control, unseen, budget, Braun, curriculum
 and hyperparameter tables were folded into text. As of `cb25cb7` (2026-12-01) the paper
 carries the post-fix numbers; the turn-flag bug is evaluation error 7 in §VII, not an
-implementation note. Curriculum and diversity are still pre-fix, marked `% TODO(turnfix)`.
+implementation note. Since 2026-12-04 curriculum and diversity carry post-fix numbers too.
 Order: Introduction, Related Work, Problem Formulation, Method, Experimental Setup (incl. named
 *settings*: Benchmark, Benchmark timing, Internal, Four-phase control, Triple demand, Diversity,
 Unseen), Results, Analysis, Discussion and Limitations, Conclusion. Results = six questions,
@@ -416,16 +408,12 @@ NEW table must be added to `tab:config` when it is added to the paper.
 
 ### NEXT, in priority order
 
-1. **Finish §115:** when curriculum and diversity complete (see RUNNING NOW), fill the two
-   `% TODO(turnfix)` sections and extend fidings §115 with the full re-run results. If the
-   curriculum now *helps*, the sentence "the two strongest do not survive" (Introduction,
-   §VII-A, Conclusion) must change.
-2. **Optional, user's call:** test the red-signal hypothesis (§115 block above) — a proper
+1. **Optional, user's call:** test the red-signal hypothesis (§115 block above) — a proper
    per-lane "red now" feature, one 6-seed training of the phase head. Do not launch unasked.
-3. **The paper needs no other compute.** §101's positioning stands: mechanism +
+2. **The paper needs no other compute.** §101's positioning stands: mechanism +
    evaluation-artifacts paper, phase-relational as constructive validation, not a performance
    claim. Do NOT chase TransferLight or max pressure.
-4. Open and untested: why phase-relational beats FRAP (§103 suggests *stability*); §103b's
+3. Open and untested: why phase-relational beats FRAP (§103 suggests *stability*); §103b's
    pressure-coverage hypothesis is supported but unproven. Ensemble replication on a disjoint
    seed group (§93/§106) has never been run.
 

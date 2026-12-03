@@ -8681,6 +8681,64 @@ Test-network (grid4x4, 3 s) reward, mean +- SE over seeds:
 - Trip-level evaluation (delay / waiting / completion) running; claims vs max pressure on delay and
   waiting time must wait for it.
 
+
+### 115b. Last two re-run stages: curriculum and diversity (finished 2026-12-03 00:48)
+
+All 30 runs exit 0 (drivers `analyse/run_pcft_phase6.sh`, `analyse/run_diversity.sh`; logs in
+`results/turnfix/pcft_phase/`, `results/turnfix/diversity_dense/`; PCFT state in
+`results/turnfix/pcft_runs/`). Every run evaluated on `city_5_holdout`, `is_true_holdout=True`.
+Statistic: |diff|/SE with population std (project convention), 6 seeds (3 7 11 17 21 25).
+The other stages' full numbers are in CLAUDE.md's §115 block and `paper/main.tex`.
+
+**Curriculum (repeats §102 on fixed flags).** `environments_c1_4_6`, phase-relational, holdout reward:
+
+| arm | mean best | mean final |
+|---|---:|---:|
+| plain FedAvg (8 rounds) | -0.161 | -0.191 |
+| PCFT reverse | -0.260 | -0.610 |
+| PCFT complexity (as proposed) | -1.066 | -1.133 |
+
+| comparison | best | final | seeds (best/final) | drop-1 best | drop-1 final |
+|---|---:|---:|---|---|---|
+| FedAvg vs complexity | **3.42** | **3.40** | 6/6, 6/6 | 2.69..3.92 | 2.65..3.73 |
+| FedAvg vs reverse | 2.25 | 2.35 | 5/6, 6/6 | **1.51**..2.82 | 1.77..2.69 |
+| complexity vs reverse (the order) | **3.02** | 1.60 | reverse better 5/6, 4/6 | 2.27..3.57 | 0.90..2.09 |
+
+Per-seed best: FedAvg -0.128 -0.096 -0.132 -0.260 -0.140 -0.212; complexity -0.498 -1.880
+-1.652 -1.572 -0.294 -0.498; reverse -0.390 -0.190 -0.132 -0.200 -0.306 -0.344.
+
+- **§102 still holds: PCFT does not help on the phase-relational head.** FedAvg beats the
+  proposed order robustly. FedAvg vs reverse clears 2 but, unlike pre-fix (drop-1 floor 2.69), is
+  now **single-seed sensitive** (floor 1.51) -- report it with that caveat.
+- **Changed from pre-fix: the order is no longer a null.** Reverse order beats simplest-first on
+  best round, robustly (3.02, drop-1 floor 2.27). Final round is not significant. So the
+  curriculum's own ordering runs *against* the proposal.
+- Paper sentence "the two strongest do not survive" is unchanged.
+
+**Diversity (repeats §108b on fixed flags).** base = `environments_c1_4_6` (3 cities), div =
+`environments_divwide` (3 + 4 synthetic), 10 rounds, eval on `environments_dense` (triple demand):
+
+| measure | base | div | \|diff\|/SE | div better | drop-1 |
+|---|---:|---:|---:|---|---|
+| best round | -0.327 | -0.361 | 0.98 | 2/6 | 0.48..1.40 |
+| final round | -340.6 | -0.669 | 1.10 | 2/6 | 0.19..1.12 |
+| mean over rounds | -38.4 | -0.529 | 1.10 | 4/6 | 0.59..1.12 |
+
+- **base seed 25 collapsed at rounds 9-10** (reward -232.4, then -2040.5; arrived 4362 -> 4321 ->
+  4055 of ~4360). It alone drives base's final/mean averages. Excluding it: final -0.577 vs -0.613
+  (0.19, div better 1/5), mean -0.531 vs -0.502 (0.59, 3/5). Headline measure is best round.
+- **Null confirmed post-fix.** Detectable best-round effect (2 SE) 0.069 on the scenario's 1.082
+  range. The pre-fix "nominally worse on all three measures" no longer applies (mean now favours
+  div 4/6); "does not measurably help" is the claim.
+
+**Paper:** both `% TODO(turnfix)` blocks filled (`paper/main.tex` §VII-A curriculum, §VII-B
+diversity); compiles, 9 pages. **§115 re-run is complete.**
+
+**Driver bug fixed:** `run_pcft_phase6.sh::pcft_done` read the hardcoded `results/pcft_runs`, not
+`$RUNS`, so a relaunch with `RUNS=results/turnfix/pcft_runs` could have skipped jobs as "complete"
+on the strength of the pre-fix runs. Did not trigger this time (all 12 PCFT logs show full
+training). Now honours `$RUNS`.
+
 ## Open questions / next steps
 
 **RESTORED 2026-09-05: this section's own header was accidentally deleted by an earlier edit

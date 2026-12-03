@@ -548,3 +548,12 @@ different and harder claim. Two new facts: the phase-relational head is also muc
 in-distribution than the indexed head (Cologne 21.2 vs 54.3, Ingolstadt 35.6 vs 69.0), so the action
 representation was costing in-distribution performance too, not only transfer; and it remains
 unstable in-distribution, so the representation fix did not fix retention.
+
+**§115 (2026-11-30 -> 12-03): turn-direction flag bug; every learned number re-run under
+`results/turnfix/`.** `_infer_turn_direction` read the signal-state char as a direction (`'r'` red
+-> right turn). After the fix the headline (phase-relational vs indexed, four orders of magnitude)
+holds; the phase head got worse (final -0.337 vs -0.161) and now only *comes close to* max pressure.
+Last two stages (§115b): PCFT still does not help (FedAvg beats it, 3.42/3.40 vs the proposed order),
+and the order now runs against the proposal (reverse better, 3.02 best round); training-topology
+diversity is still a null (best round 0.98, one collapsed base seed makes final/mean averages
+unusable). CLAUDE.md's §115 block holds the full post-fix ledger.

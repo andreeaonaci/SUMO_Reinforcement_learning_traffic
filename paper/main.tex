@@ -720,13 +720,16 @@ seed ensemble$^{*}$, fine-tuning on the test network$^{*\dagger}$ \\
 We repeated the two strongest positive results with the phase-relational head. Neither
 survives.
 
-% TODO(turnfix): curriculum numbers are pre-fix; replace with results/turnfix/pcft_phase
 \emph{Curriculum.} The progressive curriculum was significant with the indexed head
 (2.42/3.42). With the phase-relational head (Internal setting, six seeds),
-plain federated averaging reaches $-0.088$ at its best and $-0.110$ at its final round; the
-curriculum as proposed reaches $-2.239$ and $-2.894$, and in reverse order $-0.205$ and
-$-0.418$. Plain averaging is better on all six seeds against both orders, and the order
-itself makes no significant difference (1.99).
+plain federated averaging reaches $-0.161$ at its best and $-0.191$ at its final round; the
+curriculum as proposed reaches $-1.066$ and $-1.133$, and in reverse order $-0.260$ and
+$-0.610$. Plain averaging beats the proposed order on all six seeds (3.42 best, 3.40 final).
+It beats the reverse order on five of six seeds at the best round (2.25) and on all six at
+the final round (2.35), but this margin depends on single seeds: dropping one seed brings it
+as low as 1.51. The order itself does matter, but against the proposal: the reverse order
+is better at the best round (3.02, five of six seeds); at the final round the difference is
+not significant (1.60).
 
 
 \emph{Fine-tuning.} Fine-tuning on synthetic traffic over the test topology was the largest
@@ -747,14 +750,16 @@ Both results are consistent with these interventions compensating for the indexi
 problem rather than improving a policy that already transfers.
 
 \subsection{Training-topology diversity}\label{sec:diversity}
-% TODO(turnfix): pre-fix numbers; replace with results/turnfix/diversity_dense
 We added four synthetic irregular grids (a lattice with some interior signals removed) to
 the three training networks and evaluated on the triple-demand test network. Over six
-seeds, no measure favours the seven training networks over the three: best round $-0.297$
-against $-0.283$ (0.58), final round $-0.411$ against $-0.402$ (0.20), and mean over rounds
-$-0.470$ against $-0.417$ (1.60); at most two of six seeds favour the larger set. The test
-could detect differences down to 0.049 on a range of 1.082, so this is an informative null:
-the larger set is nominally worse on all three measures, but not significantly.
+seeds, the seven training networks do not beat the three. At the best round they reach
+$-0.361$ against $-0.327$ (0.98); two of six seeds favour the larger set. One seed trained on
+the three networks collapsed in its last two rounds (final reward $-2040.5$, about 300 fewer
+vehicles completed), which makes the final-round and mean-over-rounds averages of the
+smaller set meaningless. Without that seed, the final round is $-0.613$ against $-0.577$
+(0.19) and the mean over rounds $-0.502$ against $-0.531$ (0.59). The test could detect
+best-round differences down to 0.069 on a range of 1.082, so this is an informative null:
+training on more topologies does not measurably help.
 
 \subsection{Ensembles of independently trained policies}
 A majority vote over six independently trained phase-relational policies ($-0.24$, 30
