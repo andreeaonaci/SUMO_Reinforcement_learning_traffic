@@ -310,6 +310,21 @@ networks (Section~\ref{sec:control}), and \texttt{grid4x4} at three times the no
 demand. The triple demand stresses the rule-based controllers without gridlocking them:
 the waiting time of fixed time grows by a factor of 62 and that of max pressure doubles.
 
+Two more test networks come from real cities that no published benchmark covers: the main
+roads of the centres of Cluj-Napoca and Timi\c{s}oara, taken from OpenStreetMap. Cluj has
+parallel boulevards joined by cross streets, close to a distorted grid; Timi\c{s}oara has
+ring boulevards around the centre crossed by radial roads. Side streets are left out, so each
+network has tens of signals rather than hundreds. SUMO's \texttt{netconvert} builds the
+roads and guesses every signal program, because OpenStreetMap does not record signal
+timings. We repaired the layout before use: we removed entries that could reach almost no
+exit and joined the ends of edges shorter than one car, one of which (0\,m long) blocked a
+boulevard. After the repair every entry reaches every exit. Traffic is synthetic: random trips
+between boundary edges, departing during the first 3000\,s of the hour so that vehicles can
+finish, with routes longer than twice the straight-line distance removed. We chose each
+demand level so that max pressure completes at least 95\% of trips while fixed time has
+clearly higher delay (Table~\ref{tab:networks}). No signal in either city has more than four
+phases, fewer than \texttt{arterial4x4}, so the indexed head has no untrained outputs there.
+
 \begin{table}[ht]
 \caption{Networks. \textnormal{Sig.}: signals. $A$: green phases per signal.
 \textnormal{Dep.}: vehicles departing in the evaluation window (the denominator of every
@@ -327,6 +342,8 @@ Network & Role & Sig. & $A$ & Dep. & Cov. \\
 \texttt{grid4x4} & \textbf{test} & $16$ & $8$ & $1473$ & $75\%$ \\
 \midrule
 $4$-phase grid & control test & $9$ & $4$ & $3500$ & --- \\
+Cluj-Napoca & city test & $23$ & $2$--$4$ & $3174$ & --- \\
+Timi\c{s}oara & city test & $45$ & $2$--$4$ & $1047$ & --- \\
 \texttt{grid4x4}, $3\times$ demand & stress test & $16$ & $8$ & $4419$ & $75\%$ \\
 \bottomrule
 \end{tabular}
@@ -342,7 +359,7 @@ SUMO's default 2\,s yellow. \emph{Four-phase control} and \emph{triple demand}: 
 with the test network replaced by the four-phase grid or by \texttt{grid4x4} at three times
 the demand. \emph{Diversity}: Internal with four synthetic irregular grids added to the
 training networks, evaluated on the triple-demand test network. \emph{Unseen}: the Benchmark checkpoints evaluated on further RESCO
-networks (Section~\ref{sec:unseen}). Table~\ref{tab:config} lists the setting behind every
+networks and on the two city networks (Section~\ref{sec:unseen}). Table~\ref{tab:config} lists the setting behind every
 result and whether it may be set beside published numbers.
 
 \subsection{Signal timing}\label{sec:timing}
@@ -409,6 +426,7 @@ Table~\ref{tab:zeroshot} (test network) & Benchmark (timing) & $3$\,s & \textbf{
 Figs.~\ref{fig:zeroshot}, \ref{fig:traffic} (test network) & Benchmark & $3$\,s & \textbf{yes} \\
 Triple demand (\S\ref{sec:zeroshot}) & Triple demand & $2$\,s & no \\
 Fig.~\ref{fig:results} (six networks, Braun) & Benchmark, Unseen & $3$\,s & internal \\
+Cities (\S\ref{sec:unseen}) & Unseen (OpenStreetMap) & $3$\,s & internal \\
 Table~\ref{tab:indist} (training networks) & Benchmark & $3$\,s & \textbf{yes} \\
 Longer training, FRAP (\S\ref{sec:budget}) & Internal & $2$\,s & no \\
 Table~\ref{tab:inventory}, curriculum (\S\ref{sec:inventory}) & Internal & $2$\,s & no \\
@@ -561,6 +579,14 @@ unchanged completion (82.2\%), still below both rule-based controllers. On
 zero-shot policy is closest to max pressure, delay rises to 31.7\,s (one seed reaches
 48.4\,s). Three and ten episodes on \texttt{ingolstadt21} give no further gain (163.1 and
 118.6\,s, at 75.1\% and 78.5\%; no difference from one episode above 1.52).
+
+\emph{Cities.} On the Cluj-Napoca and Timi\c{s}oara networks
+(Section~\ref{sec:scenarios}) the rule-based controllers set the reference. Max pressure has
+68.5\,s delay at 100.0\% completion in Cluj and 73.4\,s at 96.8\% in Timi\c{s}oara; fixed
+time has 147.9\,s at 98.3\% and 110.1\,s at 100.0\% (one episode each; the signal programs and
+traffic are synthetic).
+% TODO(romania): learned checkpoints (6 phase-relational, 6 indexed, final round, 5 episodes)
+% on both cities; add to the Answer below. Driver: analyse/run_romania_eval.sh.
 
 \emph{Answer.} Yes on the two Cologne networks, where the head beats fixed time and comes
 close to max pressure. No on \texttt{ingolstadt21}, where it is worse
@@ -808,8 +834,10 @@ that are computed automatically, and the re-test of earlier results.
 The study has these limitations:
 \begin{itemize}
 \item We did not compare with TransferLight~\cite{transferlight}.
-\item We use one simulator and four real test networks, and our training budgets are
-      shorter than in published work.
+\item We use one simulator, four RESCO test networks and two city networks built from
+      OpenStreetMap, and our training budgets are
+      shorter than in published work. In the two city networks the signal programs are
+      guessed by \texttt{netconvert} and the traffic is synthetic.
 \item The head does not beat max pressure: on the unseen networks max pressure has lower
       average delay at similar completion, and on the training networks it is better on
       \texttt{ingolstadt7}.

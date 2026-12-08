@@ -8739,6 +8739,48 @@ diversity); compiles, 9 pages. **§115 re-run is complete.**
 on the strength of the pre-fix runs. Did not trigger this time (all 12 PCFT logs show full
 training). Now honours `$RUNS`.
 
+## 116. Two OpenStreetMap city test networks: Cluj-Napoca and Timisoara (2026-12-08/09)
+
+**Why:** the user's teacher asked for testing on new cities with different topologies. Built as
+unseen test networks only (no training). Full detail, build commands and scripts:
+`sumo_rl/nets/romania/README.md`; configs `environments_unseen/{cluj,timisoara}/config.yaml`.
+
+**What:** main roads only (motorway..tertiary) of each centre from Overpass. Cluj = parallel
+boulevards + cross streets (grid-like), 23 signals; Timisoara = ring boulevards + radials
+(circular), 45 signals. Both 2-4 green phases, i.e. never wider than training (arterial4x4 = 5):
+these test the representation, not the dead-row defect. Signal programs are netconvert guesses,
+demand is synthetic (randomTrips, departures 0-3000 s so the last 10 min are empty, routes with
+detour > 2x straight line dropped).
+
+**Layout bugs found (user suspected them; confirmed by `netcheck.py`):**
+1. Timisoara: 3 entries reached only 2/25 exits, 1 trap edge -> removed. Cluj: 1 U-turn-only stub.
+2. netconvert left 129 (Timisoara) / 45 (Cluj) edges shorter than one car, many 0.2 m. One 4-lane
+   0 m edge after a boulevard split jammed max pressure permanently: before the repair max pressure
+   stranded 21-34% of vehicles at EVERY demand level (even 600 veh/h; queues waiting > 2000 s)
+   while fixed time completed. Fixed by joining the end nodes of every such edge (`joinfix.py`;
+   netconvert 1.27 segfaults on some join groups, those are skipped / split into pairs).
+3. 26% (Cluj) / 13% (Timisoara) of random routes looped > 2x the straight-line distance (side
+   streets removed) -> dropped.
+
+**Calibration (1 episode, eval_ours.py):**
+
+| network | dep. | max pressure | fixed time |
+|---|---|---|---|
+| Cluj (chosen, -p 0.7) | 3174 | 68.5 s, 100.0% | 147.9 s, 98.3% |
+| Timisoara (chosen, -p 2.5) | 1047 | 73.4 s, 96.8% | 110.1 s, 100.0% |
+| Timisoara -p 1.5 (rejected) | 1734 | 66.9 s, 92.8% | 113.4 s, 98.8% |
+
+Both satisfy the scenario rule (mp functional, >= 95%; fixed time clearly worse). Timisoara mp still
+leaves 3.2% unfinished, from one remaining jam inside `cluster_1978199620_1984971622`.
+
+**Paper:** networks added to Setup (`tab:networks`, two rows), *Unseen* setting, `tab:config` row
+(internal), rule-based reference in sec:unseen, limitation (guessed signals, synthetic traffic).
+Learned results pending: `% TODO(romania)` in `paper/main.tex`.
+
+**Next:** `bash analyse/run_romania_eval.sh` (12 final-round rf_phase/rf_idx checkpoints + mp + ft,
+5 episodes, out `results/turnfix/eval/{cluj,timisoara}/`), then fill the TODO. Never compare these
+numbers with RESCO or published results (synthetic signals and demand).
+
 ## Open questions / next steps
 
 **RESTORED 2026-09-05: this section's own header was accidentally deleted by an earlier edit
