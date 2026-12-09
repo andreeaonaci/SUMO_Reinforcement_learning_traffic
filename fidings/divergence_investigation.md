@@ -8781,6 +8781,29 @@ Learned results pending: `% TODO(romania)` in `paper/main.tex`.
 5 episodes, out `results/turnfix/eval/{cluj,timisoara}/`), then fill the TODO. Never compare these
 numbers with RESCO or published results (synthetic signals and demand).
 
+### 116b. Learned checkpoints on Cluj and Timisoara (finished 2026-12-09 ~08:00)
+
+`analyse/run_romania_eval.sh`: 6 rf_phase + 6 rf_idx final-round checkpoints, 5 episodes, tripinfo
+delay over arrived vehicles, completion against departures.
+
+| | Cluj delay | Cluj compl. | Timisoara delay | Timisoara compl. |
+|---|---|---|---|---|
+| phase-relational (6 seeds) | 86.5 +- 3.8 | 100.0% | 59.0 +- 2.0 | 99.9% |
+| indexed (6 seeds) | 215.5 +- 40.8 | 36.2 +- 5.6% | 256.9 +- 57.6 | 39.0 +- 7.4% |
+| max pressure | 68.8 | 100.0% | 73.7 | 96.8% |
+| fixed time | 148.2 | 98.3% | 110.4 | 100.0% |
+
+- phase vs indexed completion: 11.35 (Cluj), 8.27 (Timisoara); indexed seeds 14-62%. Indexed fails
+  although no signal is wider than training (as in sec 98's four-phase control).
+- phase vs fixed time delay: 6/6 seeds lower in both (16.03, 26.14).
+- phase vs max pressure: Cluj mp better (4.61, 0/6 seeds below mp, drop-1 3.70).
+  **Timisoara: phase LOWER delay than mp (59.0 vs 73.7, 7.46, 6/6, drop-1 6.05) and higher completion.**
+  Not claimed as beating max pressure in general: mp leaves 3.2% stuck at one merged junction of
+  this network (cluster_1978199620_1984971622, residual layout artifact), signals and demand are
+  synthetic. Paper says exactly this. Claim ledger unchanged: "comes close to max pressure" stays
+  the general statement; Timisoara is a caveated exception.
+- Paper updated (abstract sentence, sec:unseen "Result, cities", Answer, limitation); TODO(romania) removed.
+
 ## Open questions / next steps
 
 **RESTORED 2026-09-05: this section's own header was accidentally deleted by an earlier edit

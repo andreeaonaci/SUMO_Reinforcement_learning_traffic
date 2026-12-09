@@ -53,7 +53,9 @@ phase-numbered head gridlocks (21\%). There it comes close to max pressure witho
 it (average delay 47.9 against 40.2\,s, the same waiting time, similar completion), and it
 has 6.1 times lower delay than the released code of a concurrent graph-based method. On
 two further Cologne networks it has 30--34\% lower delay than fixed-time control at similar
-completion; on a 21-signal network it is worse than both rule-based controllers. On a
+completion; on a 21-signal network it is worse than both rule-based controllers. On two
+networks built from the centres of Cluj-Napoca and Timi\c{s}oara it completes 99.9--100\% of
+trips while the phase-numbered head completes 36--39\%. On a
 training network it matches the published delay of RESCO's IPPO and IDQN, at 94.9\%
 completion, with about one tenth of their training budget.
 \end{abstract}
@@ -580,17 +582,24 @@ zero-shot policy is closest to max pressure, delay rises to 31.7\,s (one seed re
 48.4\,s). Three and ten episodes on \texttt{ingolstadt21} give no further gain (163.1 and
 118.6\,s, at 75.1\% and 78.5\%; no difference from one episode above 1.52).
 
-\emph{Cities.} On the Cluj-Napoca and Timi\c{s}oara networks
-(Section~\ref{sec:scenarios}) the rule-based controllers set the reference. Max pressure has
-68.5\,s delay at 100.0\% completion in Cluj and 73.4\,s at 96.8\% in Timi\c{s}oara; fixed
-time has 147.9\,s at 98.3\% and 110.1\,s at 100.0\% (one episode each; the signal programs and
-traffic are synthetic).
-% TODO(romania): learned checkpoints (6 phase-relational, 6 indexed, final round, 5 episodes)
-% on both cities; add to the Answer below. Driver: analyse/run_romania_eval.sh.
+\emph{Result, cities.} On the Cluj-Napoca and Timi\c{s}oara networks
+(Section~\ref{sec:scenarios}), with the same final checkpoints and five episodes, the
+phase-relational head completes $100.0\%$ and $99.9\%$ of trips, against $36.2\pm5.6\%$ and
+$39.0\pm7.4\%$ for the indexed head (11.35 and 8.27; no indexed seed exceeds 62\%). Its
+delay is $86.5\pm3.8$\,s in Cluj and $59.0\pm2.0$\,s in Timi\c{s}oara, 42\% and 47\% below
+fixed time (148.2\,s at 98.3\% and 110.4\,s at 100.0\%; every seed lower). In Cluj max
+pressure has lower delay (68.8\,s at 100.0\%; 4.61, no seed below it). In Timi\c{s}oara the
+head has lower delay than max pressure (73.7\,s; 7.46, every seed lower, 6.05 with any seed
+removed) and higher completion (96.8\%). We do not count this as beating max pressure in
+general: in this network max pressure holds one phase while a queue spills back through a
+merged junction that \texttt{netconvert} created, and the signal programs and traffic of both
+cities are synthetic. As in the four-phase control (Section~\ref{sec:control}), the indexed
+head fails although no signal has more phases than a training signal.
 
-\emph{Answer.} Yes on the two Cologne networks, where the head beats fixed time and comes
-close to max pressure. No on \texttt{ingolstadt21}, where it is worse
-than both, and short fine-tuning does not close the gap.
+\emph{Answer.} Yes on the two Cologne networks and the two city networks, where the head
+beats fixed time and comes close to max pressure (in Timi\c{s}oara it has lower delay, with
+the caveat above). No on \texttt{ingolstadt21}, where it is worse than both, and short
+fine-tuning does not close the gap.
 
 % -----------------------------------------------------------------------------
 \subsection{How does it perform on the training networks?}\label{sec:indist}
@@ -838,9 +847,10 @@ The study has these limitations:
       OpenStreetMap, and our training budgets are
       shorter than in published work. In the two city networks the signal programs are
       guessed by \texttt{netconvert} and the traffic is synthetic.
-\item The head does not beat max pressure: on the unseen networks max pressure has lower
-      average delay at similar completion, and on the training networks it is better on
-      \texttt{ingolstadt7}.
+\item The head does not beat max pressure: on the unseen RESCO networks and in Cluj max
+      pressure has lower average delay at similar completion, and on the training networks
+      it is better on \texttt{ingolstadt7}. The one exception, Timi\c{s}oara, has synthetic
+      signal programs and a junction where max pressure lets a queue spill back.
 \item On \texttt{ingolstadt21}, the largest network, it is worse than both rule-based
       controllers.
 \item The diversity result covers only topological diversity.
