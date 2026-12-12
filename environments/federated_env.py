@@ -927,6 +927,7 @@ class MultiAgentFederatedWrapper(FixedTsForwardingMixin):
         action_inspector: ActionSpaceInspector,
         k_max: int = 8,
         movement_pressure: bool = False,
+        frap_config: str = None,
     ):
         self.env = env
         self.lane_extractor = lane_extractor
@@ -948,7 +949,11 @@ class MultiAgentFederatedWrapper(FixedTsForwardingMixin):
         self.movement_pressure = None
         if self.movement_pressure_enabled:
             from environments.movement_pressure import MovementPressureExtractor
-            self.movement_pressure = MovementPressureExtractor(env)
+            # frap_config: movement tables for networks RESCO never authored (the
+            # OSM city nets, sec 116; diagnostics/build_frap_config_osm.py). None =
+            # RESCO's hand-written tables, as in every earlier FRAP run.
+            self.movement_pressure = (MovementPressureExtractor(env, config_path=frap_config)
+                                      if frap_config else MovementPressureExtractor(env))
         self.k_max = k_max
 
         self.ts_ids: List[str] = list(getattr(env, "ts_ids", []))
@@ -1155,6 +1160,7 @@ def build_federated_env(cfg: Dict[str, Any]) -> MultiAgentFederatedWrapper:
         # by federated_training propagates to every city AND the holdout without
         # touching any of build_federated_env's dozen other call sites.
         movement_pressure=bool(cfg.get("movement_pressure", False)),
+        frap_config=cfg.get("frap_config"),
     )
 
 

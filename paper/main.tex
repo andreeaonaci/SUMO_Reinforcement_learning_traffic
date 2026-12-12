@@ -326,6 +326,18 @@ finish, with routes longer than twice the straight-line distance removed. We cho
 demand level so that max pressure completes at least 95\% of trips while fixed time has
 clearly higher delay (Table~\ref{tab:networks}). No signal in either city has more than four
 phases, fewer than \texttt{arterial4x4}, so the indexed head has no untrained outputs there.
+Fig.~\ref{fig:cities} shows both networks.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_cities.pdf}
+\caption{The two city test networks, built from OpenStreetMap main roads and never used for
+training. Line width grows with the number of lanes; red dots are the signalized junctions
+the policy controls. (a)~Cluj-Napoca: parallel boulevards joined by cross streets, close to
+a distorted grid. (b)~Timi\c{s}oara: ring boulevards around the centre, crossed by radial
+roads. Map data \copyright~OpenStreetMap contributors.}
+\label{fig:cities}
+\end{figure*}
 
 \begin{table}[ht]
 \caption{Networks. \textnormal{Sig.}: signals. $A$: green phases per signal.
@@ -428,7 +440,7 @@ Table~\ref{tab:zeroshot} (test network) & Benchmark (timing) & $3$\,s & \textbf{
 Figs.~\ref{fig:zeroshot}, \ref{fig:traffic} (test network) & Benchmark & $3$\,s & \textbf{yes} \\
 Triple demand (\S\ref{sec:zeroshot}) & Triple demand & $2$\,s & no \\
 Fig.~\ref{fig:results} (six networks, Braun) & Benchmark, Unseen & $3$\,s & internal \\
-Cities (\S\ref{sec:unseen}) & Unseen (OpenStreetMap) & $3$\,s & internal \\
+Cities, Fig.~\ref{fig:cities} (\S\ref{sec:unseen}) & Unseen (OpenStreetMap) & $3$\,s & internal \\
 Table~\ref{tab:indist} (training networks) & Benchmark & $3$\,s & \textbf{yes} \\
 Longer training, FRAP (\S\ref{sec:budget}) & Internal & $2$\,s & no \\
 Table~\ref{tab:inventory}, curriculum (\S\ref{sec:inventory}) & Internal & $2$\,s & no \\
@@ -596,9 +608,28 @@ merged junction that \texttt{netconvert} created, and the signal programs and tr
 cities are synthetic. As in the four-phase control (Section~\ref{sec:control}), the indexed
 head fails although no signal has more phases than a training signal.
 
+\emph{Result, cities, other learned methods.} We ran the other learned methods that need no
+training on the cities. \emph{FRAP} uses its six five-round checkpoints from the Benchmark
+setting. It needs a movement table for every signal, and nobody has written one for these
+networks, so we derived the tables automatically: each link becomes one of RESCO's twelve
+compass movements from the headings of its lanes, and each phase becomes the movement pair it
+releases most (130 of 175 phases contain a full pair, 43 only one movement of a pair, 2 none).
+This gives FRAP an approximation of the hand-written tables it had elsewhere. In Cluj FRAP
+completes $94.4\pm3.3\%$ (four seeds above 99\%, two near 84\%) at $93.8\pm4.6$\,s; the
+phase-relational head is not significantly better (1.66 for completion, 1.22 for delay). In
+Timi\c{s}oara FRAP completes $81.9\pm2.9\%$ at $95.4\pm8.9$\,s, below the phase-relational
+head (6.19 and 4.01; no FRAP seed above 94\%). \emph{Braun}'s six snapshots of each phase set
+(Section~\ref{sec:braun}) were run with the method's own sampled protocol. With its generated
+phases it completes $64.4\pm8.4\%$ in Cluj and $68.0\pm6.6\%$ in Timi\c{s}oara, at 245.8 and
+339.5\,s; restricted to the networks' own phases, $66.1\pm10.0\%$ and $83.2\pm4.1\%$, at 207.5
+and 262.7\,s. The phase-relational head is better on both measures in both cities ($\ge3.40$;
+no Braun seed reaches 99\%). IPPO and IDQN are trained separately on each network and have
+no policy that can be moved to a new one, so they are not run here.
+
 \emph{Answer.} Yes on the two Cologne networks and the two city networks, where the head
 beats fixed time and comes close to max pressure (in Timi\c{s}oara it has lower delay, with
-the caveat above). No on \texttt{ingolstadt21}, where it is worse than both, and short
+the caveat above). In the cities it also beats Braun's method, and FRAP in Timi\c{s}oara; in
+Cluj it ties with FRAP. No on \texttt{ingolstadt21}, where it is worse than both, and short
 fine-tuning does not close the gap.
 
 % -----------------------------------------------------------------------------

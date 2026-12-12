@@ -183,7 +183,7 @@ class _NoAgent:
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--scenario', required=True, choices=['grid4x4', 'cologne3', 'ingolstadt7', 'arterial4x4'])
+    ap.add_argument('--scenario', required=True, choices=['grid4x4', 'cologne3', 'ingolstadt7', 'arterial4x4', 'cluj', 'timisoara'])
     ap.add_argument('--arm', default='synthfb', choices=['synth', 'synthfb', 'native'])
     ap.add_argument('--policy', required=True, choices=sorted(POLICIES))
     ap.add_argument('--checkpoint', type=Path, default=None)

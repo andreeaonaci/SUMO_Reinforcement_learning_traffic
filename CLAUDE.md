@@ -114,6 +114,12 @@ phases, so no untrained rows. Phase-relational 100.0%/99.9% completion vs indexe
 netconvert-merged junction (`cluster_1978199620_1984971622`). Lesson: OSM→SUMO nets need
 `netcheck.py` (reachability, traps, sub-car-length edges) before calibration; a 0 m edge
 made the first Timișoara build jam max pressure at every demand level.
+**§116c (2026-12-12):** FRAP and Braun also run zero-shot on both cities
+(`analyse/run_romania_baselines.sh`), figure `fig:cities` in the paper. Phase beats Braun in both
+cities (both phase sets, ≥3.40) and FRAP in Timișoara (81.9% vs 99.9%, 6.19); **Cluj vs FRAP is a
+tie** (1.22/1.66). FRAP's city tables are DERIVED automatically
+(`diagnostics/build_frap_config_osm.py`, `configs/resco_frap/osm_cities.json`) — always say so
+beside a FRAP city number. IPPO/IDQN cannot be run on new networks (per-network training).
 
 ### THE TURN-FLAG FIX (§115) — every learned number before 2026-11-30 is superseded
 

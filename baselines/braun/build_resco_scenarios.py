@@ -70,6 +70,14 @@ ROSTER = {
     'grid4x4': 'city_5_holdout',
     'ingolstadt7': 'city_6',
 }
+# Unseen OpenStreetMap city networks (fidings sec 116), evaluation only. Selected by
+# naming them on the command line:  build_resco_scenarios.py cluj timisoara
+# (no arguments = the four RESCO networks above, as before). Feasibility for these
+# goes to results/braun/feasibility_<keys>.json so the RESCO report is not overwritten.
+EXTRA = {
+    'cluj': 'environments_unseen/cluj/config.yaml',
+    'timisoara': 'environments_unseen/timisoara/config.yaml',
+}
 OUT_ROOT = REPO / 'baselines' / 'braun' / 'scenarios'
 
 
@@ -93,14 +101,24 @@ def _sumocfg(net: Path, rou: Path, begin: int, end: int, additional: Path | None
 """
 
 
-def _node_to_tls(net) -> dict[str, str]:
+def _node_to_tls(net, allow_multi: bool = False) -> tuple[dict[str, str], dict[str, list[str]]]:
+    """junction id -> TLS id, plus {TLS id: junctions} for TLS spanning several junctions.
+
+    RESCO nets have one junction per TLS (multi raises, as before). netconvert's joined
+    TLS in the OSM city nets span several junctions; Braun's builder writes one tlLogic per
+    JUNCTION, which cannot be one SUMO tlLogic for the joined TLS, so those junctions keep
+    the net's own program (same rule as synthfb's fallback) -- allow_multi=True."""
     mapping: dict[str, str] = {}
+    multi: dict[str, list[str]] = {}
     for tls in net.getTrafficLights():
         nodes = {conn[0].getEdge().getToNode().getID() for conn in tls.getConnections()}
         if len(nodes) != 1:
-            raise RuntimeError(f'TLS {tls.getID()} controls {len(nodes)} junctions; not supported by this adapter')
+            if not allow_multi:
+                raise RuntimeError(f'TLS {tls.getID()} controls {len(nodes)} junctions; not supported by this adapter')
+            multi[tls.getID()] = sorted(nodes)
+            continue
         mapping[nodes.pop()] = tls.getID()
-    return mapping
+    return mapping, multi
 
 
 def _existing_green_counts(net_path: Path) -> dict[str, int]:
@@ -142,8 +160,14 @@ def _net_of(cfg: Path) -> Path:
 def main() -> None:
     bn = _load_braun_build_network()
     report: dict = {'braun_commit': 'ea47985ccba2bbca273eb08139645399cf53ef23', 'networks': {}}
-    for key, city in ROSTER.items():
-        cfg = yaml.safe_load((REPO / 'environments_rescofull' / city / 'config.yaml').read_text())
+    keys = sys.argv[1:]
+    if keys:
+        roster = {k: EXTRA[k] for k in keys}
+    else:
+        roster = {k: f'environments_rescofull/{c}/config.yaml' for k, c in ROSTER.items()}
+    for key, cfg_rel in roster.items():
+        city = Path(cfg_rel).parent.name
+        cfg = yaml.safe_load((REPO / cfg_rel).read_text())
         net_path = (REPO / cfg['net_file']).resolve()
         rou_path = (REPO / cfg['route_file']).resolve()
         begin = int(float(cfg.get('begin_time', 0) or 0))
@@ -156,11 +180,14 @@ def main() -> None:
         print(f'\n=== {key} ({city}) window [{begin}, {end})')
         bn._build_tll(net, net_path, raw_tll)  # Braun's function, verbatim
 
-        node_to_tls = _node_to_tls(net)
+        node_to_tls, multi_tls = _node_to_tls(net, allow_multi=bool(keys))
         tree = ET.parse(raw_tll)
         remapped = {}
-        for logic in tree.getroot().findall('tlLogic'):
+        for logic in list(tree.getroot().findall('tlLogic')):
             node_id = logic.get('id')
+            if node_id not in node_to_tls:   # junction of a multi-junction TLS: keep native
+                tree.getroot().remove(logic)
+                continue
             tls_id = node_to_tls[node_id]
             if tls_id != node_id:
                 remapped[node_id] = tls_id
@@ -208,13 +235,14 @@ def main() -> None:
             'tls_not_synthesized': sorted(set(existing) - set(synth_counts)),
             'tlLogic_id_remap_node_to_tls': remapped,
             'synthfb_native_fallback': fallback,
+            'multi_junction_tls_kept_native': multi_tls,
         }
         for arm in ('synth', 'synthfb', 'native'):
             entry[f'runtime_{arm}'] = _runtime_check(out_dir / f'{arm}.sumocfg', begin)
         report['networks'][key] = entry
         print(json.dumps({k: v for k, v in entry.items() if k != 'runtime_native'}, indent=1)[:3000])
 
-    out = REPO / 'results' / 'braun' / 'feasibility.json'
+    out = REPO / 'results' / 'braun' / ('feasibility.json' if not keys else f"feasibility_{'_'.join(keys)}.json")
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2))
     print(f'\nwrote {out}')

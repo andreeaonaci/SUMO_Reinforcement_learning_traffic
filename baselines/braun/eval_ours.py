@@ -59,6 +59,9 @@ def main():
                     help='config.yaml of a network OUTSIDE --base_dir (unseen-network tests); '
                          '--base_dir still fixes the model dimensions')
     ap.add_argument('--out_dir', type=Path, required=True)
+    ap.add_argument('--frap_config', default=None,
+                    help='FRAP movement tables for a --config network RESCO never authored '
+                         '(configs/resco_frap/osm_cities.json, sec 116)')
     args = ap.parse_args()
 
     import traci  # same import order as eval_paper_metrics.main
@@ -92,6 +95,12 @@ def main():
         else:
             agent, head, name = None, rule, rule
 
+        if head == 'frap' and args.config:
+            # FRAP reads per-movement pressure, which the env computes only on request
+            # (the training/holdout path sets this in make_holdout_evaluator).
+            cfg = dict(cfg, movement_pressure=True)
+            if args.frap_config:
+                cfg['frap_config'] = args.frap_config
         if args.city:
             from environments.federated_env import ActionMaskPadder, build_federated_env
             from federated.evaluator import HoldoutEvaluator

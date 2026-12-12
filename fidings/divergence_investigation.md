@@ -8804,6 +8804,43 @@ delay over arrived vehicles, completion against departures.
   the general statement; Timisoara is a caveated exception.
 - Paper updated (abstract sentence, sec:unseen "Result, cities", Answer, limitation); TODO(romania) removed.
 
+### 116c. FRAP and Braun on Cluj and Timisoara; city figure (2026-12-12)
+
+Driver `analyse/run_romania_baselines.sh` (no training on the cities). Six seeds each, 5 episodes.
+
+| arm | Cluj delay | Cluj compl. | Timisoara delay | Timisoara compl. |
+|---|---|---|---|---|
+| phase-relational | 86.5 +- 3.8 | 100.0% | 59.0 +- 2.0 | 99.9% |
+| FRAP (rescofull 5-round, AUTO tables) | 93.8 +- 4.6 | 94.4 +- 3.3% | 95.4 +- 8.9 | 81.9 +- 2.9% |
+| Braun synthfb it85 (sampled) | 245.8 +- 13.9 | 64.4 +- 8.4% | 339.5 +- 29.6 | 68.0 +- 6.6% |
+| Braun native it85 (sampled) | 207.5 +- 18.4 | 66.1 +- 10.0% | 262.7 +- 35.6 | 83.2 +- 4.1% |
+| indexed | 215.5 +- 40.8 | 36.2 +- 5.6% | 256.9 +- 57.6 | 39.0 +- 7.4% |
+
+- phase vs FRAP: **Cluj tie** (1.22 delay / 1.66 completion; 4 FRAP seeds >99%, 2 near 84%);
+  Timisoara phase better (4.01 / 6.19; no FRAP seed above 93.1%).
+- phase vs Braun: better on both measures in both cities and both phase sets (>= 3.40); no Braun
+  seed reaches 99%.
+- IPPO/IDQN: not runnable (per-network training, no transferable policy; published numbers only).
+
+**FRAP adaptation (must be stated with any FRAP city number):** RESCO never authored movement
+tables for these nets, so `diagnostics/build_frap_config_osm.py` derives them
+(`configs/resco_frap/osm_cities.json`): link -> compass movement from lane headings (90-degree
+sectors), phase -> the union pair it releases most. 130/175 phases contain a full pair, 43 only one
+movement of a pair (mapped to the best-overlapping pair), 2 none (unselectable); 17 phases share a
+pair with another phase of the same signal. Wiring: city cfg key `frap_config` ->
+`MultiAgentFederatedWrapper(frap_config=...)` -> `MovementPressureExtractor(config_path=...)`;
+`eval_ours.py --frap_config` and sets `movement_pressure` for FRAP heads on `--config` networks
+(it did not before -- FRAP had never been run through `--config`). 60 FRAP tests pass.
+
+**Braun adaptation:** `build_resco_scenarios.py cluj timisoara` (new CLI keys; feasibility in
+`results/braun/feasibility_cluj_timisoara.json`). netconvert's joined TLS span several junctions;
+Braun's builder writes one tlLogic per junction, so those (1 in Cluj, 3 in Timisoara) keep the net's
+program, the same rule as synthfb's fallback. His runtime controls all 23 / 45 signals.
+
+**Figure:** `fig:cities` (`diagrams/src/fig_cities.py` -> `paper/figures/fig_cities.pdf`), full
+width, in Setup. Paper: "Result, cities, other learned methods" paragraph in sec:unseen, Answer
+updated, `tab:config` Cities row names the figure. Still 10 pages.
+
 ## Open questions / next steps
 
 **RESTORED 2026-09-05: this section's own header was accidentally deleted by an earlier edit
