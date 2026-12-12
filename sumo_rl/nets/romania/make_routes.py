@@ -3,7 +3,9 @@
 then drop routes that detour more than MAX_DETOUR x the straight-line distance (they
 loop through the centre because side streets were removed; real drivers would not).
 
-    python sumo_rl/nets/romania/make_routes.py <city> <period> [END=3000] [MAX_DETOUR=2.0]
+    python sumo_rl/nets/romania/make_routes.py <city> <period> [END=3000] [MAX_DETOUR=2.0] [SUFFIX]
+
+SUFFIX (e.g. "_heavy") writes <city><SUFFIX>.rou.xml instead of <city>.rou.xml.
 """
 import math, os, subprocess, sys, tempfile
 import xml.etree.ElementTree as ET
@@ -13,8 +15,9 @@ sys.path.insert(0, os.path.join(SUMO_HOME, "tools")); import sumolib
 city, period = sys.argv[1], sys.argv[2]
 end = float(sys.argv[3]) if len(sys.argv) > 3 else 3000.0
 max_detour = float(sys.argv[4]) if len(sys.argv) > 4 else 2.0
+suffix = sys.argv[5] if len(sys.argv) > 5 else ""
 d = os.path.join(os.path.dirname(os.path.abspath(__file__)), city)
-netf, rouf = os.path.join(d, f"{city}.net.xml"), os.path.join(d, f"{city}.rou.xml")
+netf, rouf = os.path.join(d, f"{city}.net.xml"), os.path.join(d, f"{city}{suffix}.rou.xml")
 with tempfile.TemporaryDirectory() as t:
     raw = os.path.join(t, "raw.rou.xml")
     subprocess.run([sys.executable, os.path.join(SUMO_HOME, "tools", "randomTrips.py"), "-n", netf,

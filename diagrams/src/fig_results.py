@@ -1,4 +1,6 @@
-"""Results figure: average delay against completion, one panel per network.
+"""Results figure: average delay against completion, one panel per network
+(RESCO networks on the top row, the OpenStreetMap city networks of sec 116 at the
+normal and the heavy demand on the bottom row).
 
 Every point is one evaluated controller (learned methods: one point per seed,
 mean of 5 episodes; the large outlined marker is the six-seed mean). Delay is
@@ -20,7 +22,7 @@ from matplotlib.lines import Line2D  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
-OUT = os.path.join(HERE, "..", "figures")
+OUT = os.path.join(ROOT, "paper", "figures")
 OLD = os.path.join(ROOT, ".claude/worktrees/rescofull-writeup/results")
 NEW = os.path.join(ROOT, "results/turnfix/eval")
 RESULTS = os.environ.get("RESULTS", "turnfix")
@@ -32,13 +34,18 @@ plt.rcParams.update({
     "xtick.major.width": 0.5, "ytick.major.width": 0.5, "pdf.fonttype": 42, "svg.fonttype": "none"})
 
 OURS, IDX, BRAUN, INK = "#CC3311", "#8A8A8A", "#0077BB", "#1A1A1A"
-# (panel title, file stem, turnfix eval dir, old dir, role)
-NETS = [("grid4x4", "grid4x4", "holdout", "braun/eval", "unseen test"),
-        ("cologne1", "cologne1", "cologne1", "unseen/cologne1", "unseen"),
-        ("cologne8", "cologne8", "cologne8", "unseen/cologne8", "unseen"),
-        ("ingolstadt21", "ingolstadt21", "ingolstadt21", "unseen/ingolstadt21", "unseen"),
-        ("cologne3", "cologne3", "city_4", "braun/eval", "training"),
-        ("ingolstadt7", "ingolstadt7", "city_6", "braun/eval", "training")]
+CITY_BRAUN = os.path.join(ROOT, "results/braun/eval_cities")
+# (panel title, file stem, turnfix eval dir, old dir, role, Braun stem)
+NETS = [("grid4x4", "grid4x4", "holdout", "braun/eval", "unseen test", "grid4x4"),
+        ("cologne1", "cologne1", "cologne1", "unseen/cologne1", "unseen", None),
+        ("cologne8", "cologne8", "cologne8", "unseen/cologne8", "unseen", None),
+        ("ingolstadt21", "ingolstadt21", "ingolstadt21", "unseen/ingolstadt21", "unseen", None),
+        ("cologne3", "cologne3", "city_4", "braun/eval", "training", "cologne3"),
+        ("ingolstadt7", "ingolstadt7", "city_6", "braun/eval", "training", "ingolstadt7"),
+        ("Cluj-Napoca", "cluj", "cluj", None, "unseen city", "cluj"),
+        ("Timi\u0219oara", "timisoara", "timisoara", None, "unseen city", "timisoara"),
+        ("Cluj-Napoca, heavy", "cluj", "cluj_heavy", None, "unseen city", "cluj_heavy"),
+        ("Timi\u0219oara, heavy", "timisoara", "timisoara_heavy", None, "unseen city", "timisoara_heavy")]
 
 
 def episodes_mean(f):
@@ -51,17 +58,24 @@ def points(d, stem, head):
 
 
 def braun(stem):
-    fs = sorted(glob.glob(os.path.join(OLD, "braun/eval", f"braun_{stem}_native_s*_it0085_sample.json")))
+    if stem is None:
+        return []
+    fs = sorted(glob.glob(os.path.join(OLD, "braun/eval", f"braun_{stem}_native_s*_it0085_sample.json"))
+                + glob.glob(os.path.join(CITY_BRAUN, f"braun_{stem}_native_s*_it0085_sample.json")))
     return [episodes_mean(f) for f in fs]
 
 
 def main():
-    fig, axes = plt.subplots(1, 6, figsize=(7.0, 1.72))
-    fig.subplots_adjust(left=0.055, right=0.995, bottom=0.2, top=0.72, wspace=0.42)
-    for ax, (title, stem, new_dir, old_dir, role) in zip(axes, NETS):
+    fig, axes = plt.subplots(2, 5, figsize=(7.0, 3.35))
+    fig.subplots_adjust(left=0.055, right=0.995, bottom=0.1, top=0.86, wspace=0.42, hspace=0.62)
+    axes = axes.ravel()
+    for ax, (title, stem, new_dir, old_dir, role, bstem) in zip(axes, NETS):
+        if RESULTS != "turnfix" and old_dir is None:
+            ax.set_visible(False)
+            continue
         d = os.path.join(NEW, new_dir) if RESULTS == "turnfix" else os.path.join(OLD, old_dir)
         groups = [("indexed", points(d, stem, "indexed"), IDX, "x", 14),
-                  ("braun", braun(stem), BRAUN, "^", 9),
+                  ("braun", braun(bstem), BRAUN, "^", 9),
                   ("phase", points(d, stem, "phase"), OURS, "o", 9)]
         for name, pts, col, mk, sz in groups:
             if not pts:
@@ -91,8 +105,10 @@ def main():
         ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
         ax.yaxis.set_minor_formatter(matplotlib.ticker.FuncFormatter(
             lambda v, _: f"{v:g}" if str(int(v))[0] in "25" else ""))
-        ax.set_xlabel("completion (%)", labelpad=1)
+        if ax in axes[5:]:
+            ax.set_xlabel("completion (%)", labelpad=1)
     axes[0].set_ylabel("avg. delay (s)", labelpad=1)
+    axes[5].set_ylabel("avg. delay (s)", labelpad=1)
     handles = [Line2D([], [], ls="", marker="o", color=OURS, ms=4, label="phase-relational (ours)"),
                Line2D([], [], ls="", marker="x", color=IDX, ms=4, mew=1, label="indexed head"),
                Line2D([], [], ls="", marker="^", color=BRAUN, ms=4, label="Braun, released code"),

@@ -77,6 +77,8 @@ ROSTER = {
 EXTRA = {
     'cluj': 'environments_unseen/cluj/config.yaml',
     'timisoara': 'environments_unseen/timisoara/config.yaml',
+    'cluj_heavy': 'environments_unseen/cluj_heavy/config.yaml',
+    'timisoara_heavy': 'environments_unseen/timisoara_heavy/config.yaml',
 }
 OUT_ROOT = REPO / 'baselines' / 'braun' / 'scenarios'
 
