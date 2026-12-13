@@ -574,26 +574,26 @@ and ten episodes on \texttt{ingolstadt21} give no further gain (163.1 and 118.6\
 \centering\scriptsize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-& \multicolumn{2}{c}{Cluj-Napoca} & \multicolumn{2}{c}{Timi\c{s}oara}
-& \multicolumn{2}{c}{Cluj-Napoca, heavy ($1.4\times$)} & \multicolumn{2}{c}{Timi\c{s}oara, heavy ($2.1\times$)} \\
+& \multicolumn{2}{c}{Cluj-Napoca} & \multicolumn{2}{c}{Cluj-Napoca, heavy ($1.4\times$)}
+& \multicolumn{2}{c}{Timi\c{s}oara} & \multicolumn{2}{c}{Timi\c{s}oara, heavy ($2.1\times$)} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
 Method & Delay (s) $\downarrow$ & Completion (\%) $\uparrow$ & Delay (s) $\downarrow$ & Completion (\%) $\uparrow$ & Delay (s) $\downarrow$ & Completion (\%) $\uparrow$ & Delay (s) $\downarrow$ & Completion (\%) $\uparrow$ \\
 \midrule
-\textbf{Phase-relational} & $86.2\pm3.8$ & $100.0\pm0.0$ & $58.7\pm2.0$ & $99.9\pm0.0$ & $193.2\pm7.3$ & $92.4\pm2.5$ & $61.3\pm1.9$ & $99.6\pm0.2$ \\
-Indexed & $215.2\pm40.8$ & $36.2\pm5.6$ & $256.6\pm57.6$ & $39.0\pm7.4$ & $221.2\pm41.6$ & $25.7\pm3.5$ & $235.9\pm46.5$ & $35.1\pm5.1$ \\
-FRAP, derived tables & $93.5\pm4.6$ & $94.4\pm3.3$ & $95.1\pm8.9$ & $81.9\pm2.9$ & $202.4\pm18.0$ & $74.4\pm3.1$ & $93.5\pm4.4$ & $77.1\pm4.3$ \\
-Braun, generated phases & $245.4\pm13.9$ & $64.4\pm8.4$ & $339.2\pm29.6$ & $68.0\pm6.6$ & $274.5\pm6.7$ & $50.0\pm8.1$ & $347.6\pm34.9$ & $65.8\pm6.6$ \\
-Braun, own phases & $207.2\pm18.4$ & $66.1\pm10.0$ & $262.5\pm35.6$ & $83.2\pm4.1$ & $216.0\pm22.7$ & $49.2\pm7.1$ & $256.8\pm34.0$ & $83.3\pm3.4$ \\
-Max pressure & $68.5$ & $100.0$ & $73.4^{\ddagger}$ & $96.8^{\ddagger}$ & $142.1$ & $98.9$ & $60.4^{\ddagger}$ & $90.2^{\ddagger}$ \\
-Fixed time & $147.9$ & $98.3$ & $110.1$ & $100.0$ & $210.4$ & $79.4$ & $115.6$ & $100.0$ \\
+\textbf{Phase-relational} & $86.2\pm3.8$ & $100.0\pm0.0$ & $193.2\pm7.3$ & $92.4\pm2.5$ & $58.7\pm2.0$ & $99.9\pm0.0$ & $61.3\pm1.9$ & $99.6\pm0.2$ \\
+Indexed & $215.2\pm40.8$ & $36.2\pm5.6$ & $221.2\pm41.6$ & $25.7\pm3.5$ & $256.6\pm57.6$ & $39.0\pm7.4$ & $235.9\pm46.5$ & $35.1\pm5.1$ \\
+FRAP, derived tables & $93.5\pm4.6$ & $94.4\pm3.3$ & $202.4\pm18.0$ & $74.4\pm3.1$ & $95.1\pm8.9$ & $81.9\pm2.9$ & $93.5\pm4.4$ & $77.1\pm4.3$ \\
+Braun, generated phases & $245.4\pm13.9$ & $64.4\pm8.4$ & $274.5\pm6.7$ & $50.0\pm8.1$ & $339.2\pm29.6$ & $68.0\pm6.6$ & $347.6\pm34.9$ & $65.8\pm6.6$ \\
+Braun, own phases & $207.2\pm18.4$ & $66.1\pm10.0$ & $216.0\pm22.7$ & $49.2\pm7.1$ & $262.5\pm35.6$ & $83.2\pm4.1$ & $256.8\pm34.0$ & $83.3\pm3.4$ \\
+Max pressure & $68.5$ & $100.0$ & $142.1$ & $98.9$ & $73.4^{\ddagger}$ & $96.8^{\ddagger}$ & $60.4^{\ddagger}$ & $90.2^{\ddagger}$ \\
+Fixed time & $147.9$ & $98.3$ & $210.4$ & $79.4$ & $110.1$ & $100.0$ & $115.6$ & $100.0$ \\
 \midrule
 \multicolumn{9}{@{}l}{\emph{$|\Delta|/\mathrm{SE}$ against the phase-relational head}}\\
-Indexed & $3.15$ & $11.35$ & $3.43$ & $8.27$ & $0.66$ & $15.57$ & $3.75$ & $12.65$ \\
-FRAP, derived tables & $1.22$ & $1.66$ & $4.01$ & $6.19$ & $0.48$ & $4.56$ & $6.79$ & $5.19$ \\
-Braun, generated phases & $11.04$ & $4.23$ & $9.45$ & $4.84$ & $8.19$ & $5.01$ & $8.20$ & $5.13$ \\
-Braun, own phases & $6.44$ & $3.40$ & $5.71$ & $4.06$ & $0.96$ & $5.71$ & $5.75$ & $4.85$ \\
-Max pressure & $4.61$ & $1.36$ & $7.45$ & $65.52$ & $6.99$ & $2.58$ & $0.45$ & $38.66$ \\
-Fixed time & $16.02$ & $54.00$ & $26.15$ & $1.44$ & $2.36$ & $5.18$ & $29.34$ & $1.44$ \\
+Indexed & $3.15$ & $11.35$ & $0.66$ & $15.57$ & $3.43$ & $8.27$ & $3.75$ & $12.65$ \\
+FRAP, derived tables & $1.22$ & $1.66$ & $0.48$ & $4.56$ & $4.01$ & $6.19$ & $6.79$ & $5.19$ \\
+Braun, generated phases & $11.04$ & $4.23$ & $8.19$ & $5.01$ & $9.45$ & $4.84$ & $8.20$ & $5.13$ \\
+Braun, own phases & $6.44$ & $3.40$ & $0.96$ & $5.71$ & $5.71$ & $4.06$ & $5.75$ & $4.85$ \\
+Max pressure & $4.61$ & $1.36$ & $6.99$ & $2.58$ & $7.45$ & $65.52$ & $0.45$ & $38.66$ \\
+Fixed time & $16.02$ & $54.00$ & $2.36$ & $5.18$ & $26.15$ & $1.44$ & $29.34$ & $1.44$ \\
 \bottomrule
 \end{tabular}\\[2pt]
 \parbox{\textwidth}{\raggedright $\uparrow$/$\downarrow$: higher/lower is better (upper block). Internal comparison: signal timings and traffic are synthetic,
