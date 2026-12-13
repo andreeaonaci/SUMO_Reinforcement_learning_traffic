@@ -79,44 +79,51 @@ identifies the same phase across panels.}
 \end{figure*}
 
 
-Reinforcement learning (RL) controllers for traffic signals outperform fixed-time and
-actuated control on their training networks~\cite{intellilight,presslight,colight}.
-Deployment needs \emph{zero-shot transfer across topology}: a controller trained on a few
-road networks should run, without retraining, at unseen intersections with a different
-layout and number of phases. This is harder than transfer to new demand on a known network,
-and it remains open.
+Traffic signal controllers learned with reinforcement learning (RL) can beat fixed-time
+and actuated signals, but mostly on the road network they were trained
+on~\cite{intellilight,presslight,colight}. A city that wants to use one has to train it
+again for its own streets. We want a controller that is trained once, on a few networks,
+and then works on new networks with different intersections, without retraining. This is
+called zero-shot transfer across topology. It is harder than handling new traffic on a
+known network, and it is still an open problem.
 
-The obstacle is the action space. Intersections have two to eight phases in this study,
-but a shared network has an output of fixed width. The usual remedy pads every action space
-to a common maximum and masks the unused outputs, so that output $k$ means ``phase number $k$'' at every intersection. Phase numbers, however, are assigned
-by whoever built each network: phase~1 is a protected left turn in one RESCO network and a
-through movement in another, so output~1 has no consistent meaning.
+The main obstacle is how the controller chooses its action. It picks a green phase, but
+intersections have different numbers of phases: two to eight in this study. The common fix
+gives the controller a fixed number of outputs, one per phase number, and switches off the
+ones an intersection does not use. Phase numbers, however, are chosen by whoever built each
+network. Phase~1 is a protected left turn in one network and a straight movement in
+another, so output~1 is trained on things that have nothing in common.
 
-This design can fail in two ways with different remedies. Outputs that no training
-intersection uses are never trained; a wider training set fixes this. Outputs whose meaning
-differs between networks receive conflicting updates; only a different action
-representation fixes this. Phase-invariant heads have been
-proposed before~\cite{frap,mplight,attendlight}, and a concurrent method scores single
-movements with a graph network~\cite{graphiface}. None of these works measures which of the
-two failures occurs. They also need either a hand-written phase-to-movement table for every
-intersection~\cite{frap,mplight} or replace the network's own signal program with generated
-phases~\cite{graphiface}.
+This can go wrong in two ways. Some outputs are never used by any training intersection,
+so they stay untrained; more varied training would fix that. Other outputs mean different
+things on different networks, so they receive conflicting lessons; only a different way of
+choosing actions fixes that. Earlier work already built controllers that do not depend on
+phase numbers~\cite{frap,mplight,attendlight}, and a concurrent method scores single traffic
+movements with a graph network~\cite{graphiface}. None of them checks which of the two
+problems actually stops transfer, and all need extra work for each new network: a
+hand-written table that maps phases to movements~\cite{frap,mplight}, or generated signal
+programs that replace the network's own~\cite{graphiface}.
 
-We measure which failure occurs and build on the answer (Fig.~\ref{fig:arch}): one scorer
-with shared weights rates each pair of a state vector and features of the lanes a phase
-releases, so no parameter is tied to a phase number. Our contributions are:
+We first test which problem it is and then build a controller around the answer
+(Fig.~\ref{fig:arch}). Our controller looks at each possible green phase, describes it by
+ten features of the lanes it would serve (such as queues, waiting time and turn directions,
+read directly from the simulator), and gives it a score. The same scorer rates every phase,
+so nothing in the controller is tied to a phase number, and each network keeps its own
+signal program. Our contributions are:
 \begin{enumerate}
 \item A \textbf{control experiment} (Section~\ref{sec:control}) that separates the two
-      failures. The phase-numbered head still gridlocks when every output it can select is
-      fully trained, so conflicting meaning, not missing training, is the cause.
-\item A \textbf{configuration-free phase-relational head} (Section~\ref{sec:method}) whose
-      phase features are computed from the simulator and which keeps each network's own
-      signal program.
-\item An \textbf{evaluation at benchmark settings} (Section~\ref{sec:results}) on four
-      unseen RESCO networks and two city networks, against max pressure, fixed time, FRAP, published RESCO results and
-      the released code of the concurrent method.
-\item A \textbf{re-test of 41 earlier interventions} (Section~\ref{sec:inventory}); the
-      two strongest do not survive once the head is corrected.
+      problems. The phase-number controller (the \emph{indexed} head below) still gridlocks
+      when every output it can pick
+      is fully trained, so mixed meaning, not missing training, is the cause.
+\item A \textbf{phase-relational controller} (Section~\ref{sec:method}) that needs no
+      setup per intersection and keeps each network's own signal program.
+\item A \textbf{test on networks never seen in training} (Section~\ref{sec:results}):
+      four benchmark networks and two new cities built from real street maps, against max
+      pressure, fixed-time signals, FRAP, published benchmark results and the released code
+      of the concurrent method.
+\item A \textbf{re-test of 41 earlier ideas} (Section~\ref{sec:inventory}) that were tried
+      with the phase-number controller; the two that seemed to help most no longer help
+      once the controller is fixed.
 \end{enumerate}
 
 % =============================================================================
@@ -864,19 +871,19 @@ results use a five-round checkpoint and do not describe MPLight as published.
 
 % =============================================================================
 \section{Conclusion}\label{sec:conclusion}
-Tying the outputs of a shared $Q$-network to phase numbers prevents transfer across
-intersection topologies, as shown by a control experiment that rules out untrained outputs,
-a gap that persists with up to four times more training, the same effect with an
-independent phase-invariant method (FRAP), and the disappearance of the two strongest
-earlier interventions once the head is corrected. A phase-relational head with
-simulator-computed phase features needs no per-intersection configuration, keeps each
-network's own signal program, and transfers without retraining to unseen networks, where
-it comes close to max pressure on most networks but does not beat it in general (it is
-clearly worse on \texttt{ingolstadt21} and in heavy Cluj), and has lower delay than the
-released code of a concurrent method. Negative results obtained
-with a phase-numbered head should be re-checked before being cited as evidence about the
-mechanisms tested.
-
+The way a controller chooses its action decides whether it can move to new road networks.
+When outputs are tied to phase numbers, transfer fails, and the cause is the mixed meaning
+of the outputs, not missing training: the failure remains when every output is trained, it
+remains with four times more training, and an independent method that also avoids phase
+numbers (FRAP) transfers as well. Describing each phase by its own traffic removes the
+problem. The resulting controller needs no setup per intersection, keeps each network's own
+signals, and works unchanged on new benchmark networks and in two new cities. It comes close
+to max pressure but does not beat it in general, and it is clearly worse on the largest test
+network and in heavy traffic in one of the new cities. Almost everywhere else it beats
+fixed-time signals, a recent graph-based method and the phase-number controller. Finally,
+results obtained with a phase-number controller should be checked again before they are
+used as evidence: the two strongest earlier results in our own study disappeared once the
+controller was fixed.
 
 \begin{thebibliography}{99}
 \scriptsize\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
