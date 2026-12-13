@@ -32,7 +32,7 @@ decision, `snapshot_state.py` → `fig_overview.py`; 7.0 in wide, included at na
 never scale it), `fig:results` (delay vs completion, six networks, `RESULTS=turnfix python
 fig_results.py`), `fig:traffic` (grid4x4 snapshot + halted series, `rollout_trace.py` →
 `fig_traffic.py`), `fig:zeroshot` (`paper/figures/plot_zeroshot.py --turnfix`). Pre-fix figure
-data is kept in `diagrams/src/data/prefix/`. Five tables remain: `tab:networks`, `tab:config`,
+data is kept in `diagrams/src/data/prefix/`. Tables: `tab:networks`, `tab:cities`,
 `tab:zeroshot`, `tab:indist`, `tab:inventory`; the control, unseen, budget, Braun, curriculum
 and hyperparameter tables were folded into text. As of `cb25cb7` (2026-12-01) the paper
 carries the post-fix numbers; the turn-flag bug is evaluation error 7 in §VII, not an
@@ -53,11 +53,12 @@ Heterogeneous Intersection Topologies*. It also carries the setup/provenance tab
 new paper file** — extend this one.
 
 Structural rules it already follows, which must be preserved:
-- **`tab:config` is the provenance table** (refer to it by label — its number moved when tables
-  were merged). Every results table has a row giving its roster, yellow interval and whether it may
-  be set beside published numbers. **A new table is not finished until it has a `tab:config`
-  row.** The column takes three values: yes, no, and *internal only* (benchmark timing, but a
-  within-study comparison with no published counterpart).
+- **Provenance lives in the Settings paragraph (`sec:settings`), not in a table.** The user
+  removed `tab:config` on 2026-12-13 (it read as out of place). That paragraph names which results
+  may be set beside published numbers (Benchmark), which use benchmark settings with no published
+  counterpart (unseen RESCO networks, cities), and which are 2 s-yellow internal comparisons. **A
+  new result must be placed in one of those three groups there.** Table 1 has no coverage
+  column any more (also removed 2026-12-13); coverage is defined in `sec:frapcov` only.
 - Only `tab:zeroshot` (its upper, 3 s block) and `tab:indist` are ever set against published
   figures. Everything else is fenced in its own caption as an internal comparison.
 - Every delay/trip-time figure is accompanied by a completion percentage against the departure
@@ -69,9 +70,8 @@ User's call, asked and answered. Deleting all 2s content would have removed the
 dead-rows control (§98 — the single strongest piece of evidence for the central
 claim), the budget table (§103), the curriculum reversal (§102), the triple-demand
 result (§97) and the entire 30-intervention inventory. They are kept and fenced
-instead: `paper/main.tex`'s `tab:config` records the yellow interval and
-external-comparability of **every** table in the paper, and each 2s table's own
-caption repeats "internal comparison, not to be set against published numbers."
-Rule 3 above is unaffected — fencing is what makes keeping them legitimate, and any
-NEW table must be added to `tab:config` when it is added to the paper.
+instead: the Settings paragraph (`sec:settings`) lists every 2 s result as compared only
+within the study (it replaced the old `tab:config` table on 2026-12-13). Rule 3 above is
+unaffected — fencing is what makes keeping them legitimate, and any NEW result must be
+placed in the Settings paragraph's groups.
 

@@ -45,7 +45,7 @@ claim ledger (root `CLAUDE.md`), `paper/CLAUDE.md`, and the research-desk `paper
 - **Claim ledger:** "comes close to max pressure", never "beats" (Timișoara only with its caveat
   in the same sentence); no novelty claim for the architecture, zero-shot transfer, federated
   TSC or curricula; FRAP city numbers always with "tables derived automatically".
-- **Provenance:** every result table/figure has a `tab:config` row.
+- **Provenance:** every result is placed in the Settings paragraph (`sec:settings`): benchmark (may be set beside published numbers), benchmark settings without published counterpart, or 2 s internal. There is no `tab:config` table any more.
 - **Metric consistency:** delays come from `delay` (eval_paper_metrics), not `ti_delay`, unless
   the text says tripinfo. Numbers must match their source JSON / fidings section — spot-check at
   least five per section (`analyse/summarize_cities.py`, fidings tables).

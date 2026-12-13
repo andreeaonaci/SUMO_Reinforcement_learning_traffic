@@ -246,7 +246,7 @@ that the ensemble beats its members (post-fix 1.43); any absolute Ingolstadt num
 ### THE PAPER — `paper/main.tex` is the current deliverable
 
 Complete IEEEtran draft, 10 pages (since §116's city networks), post-fix numbers throughout. **Do not start a new paper file —
-extend this one.** **Every new table needs a `tab:config` provenance row.** Structure, figures,
+extend this one.** **Every new result must be placed in the Settings paragraph's provenance groups (benchmark / no published counterpart / 2 s internal) — `tab:config` was removed 2026-12-13.** Structure, figures,
 writing style and the 2s-yellow decision: `paper/CLAUDE.md` (loads when working under `paper/`).
 
 ### NEXT, in priority order
