@@ -512,7 +512,7 @@ yellow, same traffic for every controller). (a)~All vehicles at $t=1800$\,s, one
 \centering\scriptsize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}llrrc@{}}
 \toprule
-Setting & Method & Best & Final & $|\Delta|/\mathrm{SE}$ \\
+Setting & Method & Best $\uparrow$ & Final $\uparrow$ & $|\Delta|/\mathrm{SE}$ \\
 \midrule
 Benchmark timing & Indexed & $-8554.83$ & $-8835.42$ & \multirow{2}{*}{$45.51 / 62.29$} \\
             & \textbf{Phase-relational} & $\mathbf{-0.29}$ & $\mathbf{-0.36}$ & \\[2pt]
@@ -522,7 +522,7 @@ Benchmark & Indexed & $-8740.19$ & $-9337.18$ & \multirow{2}{*}{$25.41 / 28.81$}
        & Fixed time & $-2.730$ & $-2.730$ & --- \\
 \bottomrule
 \end{tabular}\\[2pt]
-\parbox{\columnwidth}{\raggedright Six seeds, $3$\,s yellow; closer to zero is better.
+\parbox{\columnwidth}{\raggedright Six seeds, $3$\,s yellow. $\uparrow$: higher (closer to zero) is better.
 Best and final round: Section~\ref{sec:setup}. $|\Delta|/\mathrm{SE}$: indexed against
 phase-relational, best\,/\,final. Rule-based controllers give the same result every run.}
 \end{table}
@@ -577,7 +577,7 @@ and ten episodes on \texttt{ingolstadt21} give no further gain (163.1 and 118.6\
 & \multicolumn{2}{c}{Cluj-Napoca} & \multicolumn{2}{c}{Timi\c{s}oara}
 & \multicolumn{2}{c}{Cluj-Napoca, heavy ($1.4\times$)} & \multicolumn{2}{c}{Timi\c{s}oara, heavy ($2.1\times$)} \\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(l){8-9}
-Method & Delay (s) & Completion (\%) & Delay (s) & Completion (\%) & Delay (s) & Completion (\%) & Delay (s) & Completion (\%) \\
+Method & Delay (s) $\downarrow$ & Completion (\%) $\uparrow$ & Delay (s) $\downarrow$ & Completion (\%) $\uparrow$ & Delay (s) $\downarrow$ & Completion (\%) $\uparrow$ & Delay (s) $\downarrow$ & Completion (\%) $\uparrow$ \\
 \midrule
 \textbf{Phase-relational} & $86.2\pm3.8$ & $100.0\pm0.0$ & $58.7\pm2.0$ & $99.9\pm0.0$ & $193.2\pm7.3$ & $92.4\pm2.5$ & $61.3\pm1.9$ & $99.6\pm0.2$ \\
 Indexed & $215.2\pm40.8$ & $36.2\pm5.6$ & $256.6\pm57.6$ & $39.0\pm7.4$ & $221.2\pm41.6$ & $25.7\pm3.5$ & $235.9\pm46.5$ & $35.1\pm5.1$ \\
@@ -596,7 +596,7 @@ Max pressure & $4.61$ & $1.36$ & $7.45$ & $65.52$ & $6.99$ & $2.58$ & $0.45$ & $
 Fixed time & $16.02$ & $54.00$ & $26.15$ & $1.44$ & $2.36$ & $5.18$ & $29.34$ & $1.44$ \\
 \bottomrule
 \end{tabular}\\[2pt]
-\parbox{\textwidth}{\raggedright Internal comparison: signal timings and traffic are synthetic,
+\parbox{\textwidth}{\raggedright $\uparrow$/$\downarrow$: higher/lower is better (upper block). Internal comparison: signal timings and traffic are synthetic,
 so these numbers are not to be set beside published results. Learned methods: six seeds, mean
 $\pm$ standard error; rule-based controllers: one run (they give the same result every run).
 Delay counts arrived vehicles only; read it with completion. FRAP: movement tables derived
@@ -667,7 +667,7 @@ with published ones (all controllers here use the same network).
 \centering\footnotesize
 \begin{tabular}{@{}lrrr@{}}
 \toprule
-Method & Delay (s) & Trip (s) & Compl. \\
+Method & Delay (s) $\downarrow$ & Trip (s) $\downarrow$ & Completion $\uparrow$ \\
 \midrule
 \multicolumn{4}{@{}l}{\emph{\texttt{cologne3}}}\\
 FRAP ($5$-round checkpoint) & $150.3$ & $188.0$ & $84.4\%$ \\
@@ -687,7 +687,7 @@ Max pressure & $\mathbf{26.6}$ & $\mathbf{71.5}$ & $88.5\%$ \\
 \textit{IDQN}~\cite{resco} & \textit{31.19} & --- & --- \\
 \bottomrule
 \end{tabular}\\[2pt]
-\parbox{\columnwidth}{\raggedright\scriptsize Six seeds. Delay and trip time count arrived
+\parbox{\columnwidth}{\raggedright\scriptsize $\uparrow$/$\downarrow$: higher/lower is better. Six seeds. Delay and trip time count arrived
 vehicles only; read them with completion (Compl.). ---: not published by RESCO.
 \texttt{ingolstadt7} lacks one benchmark phase.}
 \end{table}
