@@ -84,12 +84,12 @@ def main():
                                ls=(0, (3, 2))))
         T(x0 + 0.06, y1 - 0.09, title, ha="left", fontsize=7.6)
 
-    def trap(x, y, w, h, label, fc="#F4F4F4", ec=INK, lw=0.55, pinch=0.3):
+    def trap(x, y, w, h, label, fc="#F4F4F4", ec=INK, lw=0.55, pinch=0.3, fs=6):
         """MLP drawn as a trapezoid narrowing to the right (DETR / ViT convention)."""
         d = h * pinch / 2
         ov.add_patch(Polygon([(x, y), (x + w, y + d), (x + w, y + h - d), (x, y + h)], closed=True,
                              fc=fc, ec=ec, lw=lw, zorder=3))
-        T(x + w / 2, y + h / 2, label, fontsize=6, zorder=4)
+        T(x + w / 2, y + h / 2, label, fontsize=fs, zorder=4, linespacing=1.0)
 
     def box(x, y, w, h, label="", fc="white", ec=INK, lw=0.55, fs=6, **kw):
         ov.add_patch(Rectangle((x, y), w, h, fc=fc, ec=ec, lw=lw, zorder=3))
@@ -114,10 +114,10 @@ def main():
     F4 = (5.28, 0.56, 6.96, 3.74)
     F5 = (1.46, 0.04, 6.96, 0.50)
     frame(*F1, "federated training")
-    frame(*F2, r"observation and state encoder $h_\theta$")
-    frame(*F3, r"phase descriptors $\phi_i(k)$")
-    frame(*F4, "phase-relational read-out")
-    frame(*F5, "local learning (inside every client)")
+    frame(*F2, r"1. observation $\to$ state $h$")
+    frame(*F3, r"2. phase features $\phi_i(k)$")
+    frame(*F4, "3. one shared scorer")
+    frame(*F5, "learning on each network")
 
     # ============================================================ (F1) FL
     sv = (0.30, 3.06, 0.80, 0.42)
@@ -148,9 +148,9 @@ def main():
         ph_txt = "–".join(map(str, [counts[0], counts[-1]])) if len(counts) > 1 else str(counts[0])
         T(mx, y0 + hh + 0.07, name, ha="left", va="center", fontsize=6.4,
           color=BLUE if role == "test" else INK, style="italic" if role == "test" else "normal")
-        T(mx + 0.62 if role == "train" else mx + 0.5, y0 + hh + 0.07,
-          f"{len(sig)} sig. · {ph_txt} ph.",
-          ha="left", va="center", fontsize=5.2, color=BLUE if role == "test" else MID)
+        T(mx + 0.55 if role == "train" else mx + 0.43, y0 + hh + 0.07,
+          f"{len(sig)} signals, {ph_txt} phases",
+          ha="left", va="center", fontsize=4.8, color=BLUE if role == "test" else MID)
         if role == "test":
             arr((busx, y0 + hh * 0.75), (mx + mw + 0.01, y0 + hh * 0.75), c=BLUE, ls=(0, (2.5, 1.5)))
             c1 = np.array(netc.getNode(tgt).getCoord())
@@ -159,7 +159,7 @@ def main():
         else:
             arr((busx, y0 + hh / 2), (mx + mw + 0.01, y0 + hh / 2), both=True)
             T(busx - 0.04, y0 + hh / 2 + 0.07, r"$\theta\ /\ \theta_c,n_c$",
-              fontsize=5.4, ha="right")
+              fontsize=4.8, ha="right")
 
     # ==================================================== (F2) observation
     zx, zy, zs = 1.53, 2.66, 0.8
@@ -200,7 +200,8 @@ def main():
             ov.add_patch(Rectangle((ox + c_ * ocw, oy + (15 - r_) * och * 0.5 + 0.0), ocw,
                                    och * 0.5, fc=CM_OBS(min(v, 1.0)), ec="#C8C8C8", lw=0.2,
                                    zorder=4))
-    T(ox + 3.5 * ocw, oy + 8 * och + 0.06, r"$o_i^{\rm own}$", fontsize=7)
+    T(ox + 3.5 * ocw, oy + 8 * och + 0.06, "own lanes", fontsize=6)
+    T(ox + 3.5 * ocw, oy + 8 * och + 0.17, r"$o_i^{\rm own}$", fontsize=6)
     T(ox + 3.5 * ocw, oy - 0.05, r"$16\times7\,{+}\,5$", fontsize=5.4, color=MID, va="top")
     nbv = np.asarray(s["neighbor_obs"])
     nx, ny, ncw, nch = 3.0, 2.7, 0.055, 0.048
@@ -213,17 +214,18 @@ def main():
                                fc=CM_ATT(att[r_] / att.max()), ec="#C8C8C8", lw=0.2, zorder=4))
         T(nx + 4 * ncw + 0.05, ny + (7.5 - r_) * nch, str(s["hop_dist"][r_]), fontsize=4.6,
           color=MID)
-    T(nx + 1.5 * ncw, ny + 8 * nch + 0.06, r"$o_i^{\rm nbr}$", fontsize=7)
-    T(nx + 3.5 * ncw + 0.02, ny + 8 * nch + 0.05, r"$\alpha$", fontsize=6.5, color=BLUE)
-    T(nx + 4 * ncw + 0.09, ny + 8 * nch + 0.05, "hop", fontsize=4.6, color=MID)
+    T(nx + 1.5 * ncw, ny + 8 * nch + 0.06, "neighbours", fontsize=6)
+    T(nx + 1.5 * ncw, ny + 8 * nch + 0.17, r"$o_i^{\rm neighbour}$", fontsize=6)
+    T(nx + 3.5 * ncw + 0.02, ny - 0.05, r"$\alpha$", fontsize=6.0, color=BLUE, va="top")
+    T(nx + 4 * ncw + 0.07, ny - 0.15, "hops", fontsize=4.6, color=MID, va="top")
     T(nx + 1.5 * ncw, ny - 0.05, r"$8\times3$", fontsize=5.4, color=MID, va="top")
     arr((zx + zs, zy + zs * 0.62), (ox - 0.02, zy + zs * 0.62), lw=0.5)
 
     # encoder graph
     ex = 1.56
     # place encoder flow left->right under the observation
-    trap(1.56, 2.05, 0.36, 0.3, r"MLP$_o$")
-    trap(1.56, 1.40, 0.36, 0.3, r"MLP$_n$")
+    trap(1.56, 2.05, 0.36, 0.3, "lane\nencoder", fs=5.2)
+    trap(1.56, 1.40, 0.36, 0.3, "neighbour\nencoder", fs=5.2)
     # wire: own tensor -> MLP_o (enters from left via a drop line)
     line([ox + 3.5 * ocw, ox + 3.5 * ocw, 1.50, 1.50], [oy - 0.16, oy - 0.21, oy - 0.21, 2.2])
     arr((1.50, 2.2), (1.56, 2.2))
@@ -235,7 +237,7 @@ def main():
     T(e_x + 0.025, 2.38, r"$e_i$", fontsize=6.3)
     arr((1.92, 2.2), (e_x - 0.005, 2.2))
     op(2.02, 1.55, "+")
-    T(2.02, 1.61, "hop", fontsize=4.8, color=MID, va="bottom")
+    T(2.02, 1.47, "+ hop\ndistance", fontsize=4.6, color=MID, va="top", linespacing=1.0)
     arr((1.92, 1.55), (1.975, 1.55))
     # neighbour tokens (8 slots + no-neighbour token)
     kx = 2.14
@@ -263,13 +265,13 @@ def main():
     line([e_x + 0.05, 2.25, 2.25, 2.88], [2.24, 2.24, 2.42, 2.42])
     arr((2.88, 2.42), (2.88, 2.245))
     arr((2.88, 1.945), (2.88, 2.155))
-    trap(2.98, 2.05, 0.34, 0.3, "MLP")
+    trap(2.98, 2.05, 0.34, 0.3, "state\nencoder", fs=5.2)
     arr((2.925, 2.2), (2.98, 2.2))
     T(3.15, 1.98, r"$256\!\to\!128$", fontsize=4.8, color=MID, va="top")
     # h
     hx = 3.38
     tokens(hx, 2.33, 7, 0.06, 0.038, [H_COL])
-    T(hx + 0.03, 2.43, r"$h$", fontsize=7)
+    T(hx + 0.03, 2.43, r"state $h$", fontsize=6.5)
     arr((3.32, 2.2), (hx - 0.005, 2.2))
     T(hx + 0.09, 2.33 - 6.0 * 0.038, "128", fontsize=4.8, color=MID, ha="left")
     # h bus to the read-out
@@ -297,11 +299,11 @@ def main():
     R2 = 42
     pbb = (c1[0] - R2, c1[1] - R2, c1[0] + R2, c1[1] + R2)
     colmax = np.abs(phi).max(axis=0)
-    names = ["pressure", "queue", "waiting", "occupancy", "lanes", "current", "elapsed",
+    names = ["pressure", "queue", "waiting", "occupancy", "lane count", "is current", "green time",
              "straight", "left", "right"]
     for j, nm in enumerate(names):
-        T(fx + (j + 0.5) * cw, r_top + 0.17, nm, fontsize=5, rotation=90, va="bottom")
-    T(pxs + ps / 2, r_top + 0.17, "green phase $k$", fontsize=5, rotation=90, va="bottom")
+        T(fx + (j + 0.5) * cw, r_top + 0.17, nm, fontsize=5.8, rotation=90, va="bottom")
+    T(pxs + ps / 2, r_top + 0.17, "phase $k$", fontsize=5.8, rotation=90, va="bottom")
     # group brackets
     for a0, a1, lab in [(0, 4, "load"), (4, 5, ""), (5, 7, "timing"), (7, 10, "movement mix")]:
         if lab:
@@ -320,11 +322,11 @@ def main():
             ov.add_patch(Rectangle((fx + j * cw, y - 0.085), cw, 0.17, fc=CM_PHI(0.75 * vn),
                                    ec="white", lw=0.5, zorder=4))
             txt = "0" if abs(v) < 5e-3 else (f"{v:.2f}".replace("0.", ".") if abs(v) < 1 else f"{v:.1f}")
-            T(fx + (j + 0.5) * cw, y, txt, fontsize=4.4, zorder=5,
+            T(fx + (j + 0.5) * cw, y, txt, fontsize=5.2, zorder=5,
               color="white" if vn > 0.7 else INK)
         ov.add_patch(Rectangle((fx - 0.025, y - 0.085), 0.018, 0.17, fc=PH[k], ec="none", zorder=4))
         if k == int(np.argmax(phi[:, 5])):
-            T(pxs - 0.05, y - 0.1, "now", fontsize=4.4, color=MID)
+            T(pxs - 0.05, y - 0.11, "now", fontsize=5.0, color=MID)
 
     # ======================================================== (F4) read-out
     cx = 5.37
@@ -346,7 +348,7 @@ def main():
                             zorder=5))
     # weight sharing: a dashed rail through every f_psi box
     line([5.75, 5.75], [rows_y[-1] - 0.08, rows_y[0] + 0.08], c=NOVEL, lw=0.5, ls=(0, (1.5, 1.2)))
-    T(5.75, r_top + 0.2, r"shared $\psi$", fontsize=5.6, color=NOVEL)
+    T(5.75, r_top + 0.2, r"shared $f_\psi$", fontsize=5.6, color=NOVEL)
     T(5.75, r_top + 0.33, r"$138\!\to\!128\!\to\!128\!\to\!1$", fontsize=4.8, color=MID)
     T(cx + 0.08, r_top + 0.2, r"$[h\Vert\phi_i(k)]$", fontsize=5.4)
     # Q bars
@@ -360,7 +362,7 @@ def main():
                                lw=0.8 if k == k_star else 0, zorder=4))
         T(bx + L + 0.025, y, f"{q[k]:.3f}", fontsize=4.9, ha="left",
           fontweight="bold" if k == k_star else "normal")
-    T(bx + 0.2, r_top + 0.2, r"$Q(o_i,k)$", fontsize=6.3)
+    T(bx + 0.25, r_top + 0.2, r"score $Q(o_i,k)$", fontsize=5.6)
     # argmax and the action back to SUMO
     ax_ = 6.66
     line([6.6, 6.62, 6.62, 6.6], [rows_y[0] + 0.07, rows_y[0] + 0.07, rows_y[-1] - 0.07,
@@ -372,21 +374,21 @@ def main():
     G.draw_roads(po, net, pbb, color=ROAD)
     _phase_arrows(po, net, s, k_star, PH[k_star], lw=0.9)
     po.set_xlim(pbb[0], pbb[2]); po.set_ylim(pbb[1], pbb[3]); po.set_aspect("equal"); po.axis("off")
-    T(ax_ + 0.14, rows_y[6] - 0.02, rf"$a_t={k_star}$", fontsize=6.3)
+    T(ax_ + 0.14, rows_y[6] - 0.02, rf"phase {k_star}", fontsize=6.3)
     T(ax_ + 0.14, rows_y[6] - 0.15, "yellow 3 s,\nthen green", fontsize=4.8, color=MID, va="top",
       linespacing=1.0)
 
     # ======================================================= (F5) learning
-    ly = 0.24
+    ly = 0.19
     # replay buffer cylinder
     cyl_x = 1.62
     ov.add_patch(Rectangle((cyl_x, ly - 0.1), 0.26, 0.2, fc="#F4F4F4", ec="none", zorder=3))
     ov.add_patch(Ellipse((cyl_x + 0.13, ly - 0.1), 0.26, 0.07, fc="#F4F4F4", ec=INK, lw=0.5, zorder=3))
     line([cyl_x, cyl_x], [ly - 0.1, ly + 0.1]); line([cyl_x + 0.26, cyl_x + 0.26], [ly - 0.1, ly + 0.1])
     ov.add_patch(Ellipse((cyl_x + 0.13, ly + 0.1), 0.26, 0.07, fc="#F4F4F4", ec=INK, lw=0.5, zorder=4))
-    T(cyl_x + 0.13, ly - 0.01, r"$\mathcal{D}$", fontsize=7, zorder=5)
-    T(cyl_x + 0.33, ly + 0.07, r"$(o,a,r,o')$ of all signals", fontsize=5.2, ha="left")
-    T(cyl_x + 0.33, ly - 0.07, r"of the city, $|\mathcal{D}|=5{\cdot}10^4$", fontsize=5.2, ha="left")
+    T(cyl_x + 0.13, ly - 0.01, "replay", fontsize=5.4, zorder=5)
+    T(cyl_x + 0.33, ly + 0.07, "steps $(o,a,r,o')$ of all signals", fontsize=5.2, ha="left")
+    T(cyl_x + 0.33, ly - 0.07, "of the network, 50 000 kept", fontsize=5.2, ha="left")
     T(4.0, ly + 0.0,
       r"$\mathcal{L}(\theta)=\mathrm{Huber}\,(\,Q_\theta(o,a)-r-\gamma\,"
       r"Q_{\theta^-}(o',\,\mathrm{argmax}_{a'}\,Q_\theta(o',a'))\,)$",
