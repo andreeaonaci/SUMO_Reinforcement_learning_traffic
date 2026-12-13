@@ -38,24 +38,23 @@ Traffic Signal Control Across Heterogeneous\\Intersection Topologies}
 
 \begin{abstract}
 Learned traffic signal controllers usually have to be retrained for every new road network.
-We build one that is trained once and then works on networks it has never seen, with no
-retraining and no manual setup per intersection. The idea is simple. The usual controller
-learns one output for each phase number (``phase~1'', ``phase~2'', \dots), but every network
-numbers its phases differently, so the same output means different things in different
-places. Our controller instead looks at each possible green phase, describes it by the
-traffic on the lanes it would serve, and gives it a score. The same controller therefore
-works at intersections of any shape. We train it with federated learning on three
-benchmark networks and test it, unchanged, on four other benchmark networks and on two new
-cities built from real street maps, with synthetic signal timings and traffic. On the main
-test network it brings 98.7\% of vehicles to their destination, while the phase-number
-controller gridlocks (21\%). A control experiment shows that the phase numbering itself is
-what breaks transfer. Our controller comes close to max pressure, the strongest hand-designed
-rule, but does not beat it in general. Except on the largest test network, its main
-weakness, it clearly beats fixed-time signals, a recent graph-based method and the
-phase-number controller, also in the two new cities, where it completes almost every trip
-in normal traffic.
-On one benchmark network it matches published learning-based controllers with about a tenth
-of their training (94.9\% of trips completed).
+This paper explains why and fixes it, with three contributions. First, it identifies the cause. A shared controller has one output
+per phase number, but every network numbers its phases differently, so one output means
+different things on different networks. A control experiment shows that this mixed meaning,
+not untrained outputs, breaks transfer: the phase-number controller still gridlocks
+when every output it can choose is fully trained. Second, it proposes a phase-relational
+controller. It describes each possible green phase by the traffic on its lanes
+and rates it with one shared scorer, so it works at intersections with two to eight
+phases, needs no setup per intersection and keeps each network's own signal program. Third, it
+tests the controller, trained with federated learning on three benchmark networks, unchanged
+on four unseen benchmark networks and on two new cities built from real street
+maps, with synthetic signal timings and traffic. On the main test network it completes 98.7\%
+of trips, against 21\% for the phase-number controller. Except on
+the largest test network, it beats fixed-time signals, a recent graph-based method and the
+phase-number controller, and in the two new cities it completes almost every trip in normal
+traffic. It comes close to the strongest hand-designed rule, max pressure, but does not beat
+it in general. On a training network it matches published learning-based controllers with
+about a tenth of their training (94.9\% of trips completed).
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -81,7 +80,7 @@ learning. Each phase keeps one colour across panels.}
 Traffic signal controllers learned with reinforcement learning (RL) can beat fixed-time
 and actuated signals, but mostly on the road network they were trained
 on~\cite{intellilight,presslight,colight}. A city that wants to use one has to train it
-again for its own streets. We want a controller that is trained once, on a few networks,
+again for its own streets. The goal is a controller that is trained once, on a few networks,
 and then works on new networks with different intersections, without retraining. This is
 called zero-shot transfer across topology. It is harder than handling new traffic on a
 known network, and it is still an open problem.
@@ -103,8 +102,8 @@ problems actually stops transfer, and all need extra work for each new network: 
 hand-written table that maps phases to movements~\cite{frap,mplight}, or generated signal
 programs that replace the network's own~\cite{graphiface}.
 
-We first test which problem it is and then build a controller around the answer
-(Fig.~\ref{fig:arch}). Our controller looks at each possible green phase, describes it by
+This paper first tests which problem it is and then builds a controller around the answer
+(Fig.~\ref{fig:arch}). The controller looks at each possible green phase, describes it by
 ten features of the lanes it would serve (such as queues, waiting time and turn directions,
 read directly from the simulator), and gives it a score. The same scorer rates every phase,
 so nothing in the controller is tied to a phase number, and each network keeps its own
@@ -133,7 +132,7 @@ $Q$-learning to single intersections; later work added coordination between
 intersections~\cite{presslight,colight}. Results are usually reported on the training
 network~\cite{survey}. RESCO, the benchmark of Ault and Sharon~\cite{resco}, found that
 several published methods do worse than well-tuned rule-based controllers under realistic
-traffic. Our learner is a standard deep $Q$-network (DQN)~\cite{dqn,ddqn}; we change only
+traffic. The learner is a standard deep $Q$-network (DQN)~\cite{dqn,ddqn}; only
 its output layer (the \emph{head}).
 
 \textbf{Phase representation.} FRAP~\cite{frap} describes a phase as a pair of traffic
@@ -145,7 +144,7 @@ generalizes when similar intersections appear in training. FRAP and MPLight need
 signal, a table that maps its phase numbers to a common set of movements. RESCO's
 documentation states that movements ``must be remapped to correspond to the same action in
 each agent'', and its \texttt{cologne3} configuration contains three such hand-written
-tables. Our phase features are computed automatically. This is a difference in what the
+tables. Here the phase features are computed automatically. This is a difference in what the
 method needs, not a claim of better performance.
 
 \textbf{Transfer to new networks.} MetaLight~\cite{metalight} adapts by meta-learning and
@@ -156,22 +155,22 @@ randomly generated road networks. Concurrently, Braun~\cite{graphiface} scores s
 movements with a shared graph network and maps the scores to each junction's phases through
 a matrix that links movements to phases, so the number of parameters does not depend on
 the number of phases. That method is trained with policy gradients and generates its own
-phase sets; we compare with it in Section~\ref{sec:braun}. Phase-invariant scoring,
-zero-shot transfer and federated training all exist already; our contributions are those
+phase sets; Section~\ref{sec:braun} compares with it. Phase-invariant scoring,
+zero-shot transfer and federated training all exist already; the contributions of this paper are those
 listed in Section~\ref{sec:intro}.
 
 \textbf{Max pressure.} Max pressure~\cite{varaiya} serves the phase with the largest
 difference between upstream and downstream queues and needs no training;
 PressLight~\cite{presslight} and MPLight~\cite{mplight} use pressure as the reward. It is
-our main rule-based reference; our head comes close to it but does not beat it in general.
+the main rule-based reference here; the phase-relational head comes close to it but does not beat it in general.
 
 \textbf{Federated and curriculum training.} In federated learning, several workers train
-copies of one model and a server averages them. We use federated averaging
+copies of one model and a server averages them. Training uses federated averaging
 (FedAvg)~\cite{fedavg}; FedProx~\cite{fedprox} and Reptile-style averaging~\cite{reptile} are
 among the re-tested interventions. Federated traffic signal control has been studied for
 privacy and scale~\cite{hfrl}, including variants that group intersections before averaging.
-Federation is our training setting, not a contribution. Vahidian \emph{et
-al.}~\cite{curricula} studied curricula that order the workers; our curriculum runs follow
+Vahidian \emph{et
+al.}~\cite{curricula} studied curricula that order the workers; the curriculum runs here follow
 their construction, and the curriculum does not help (Section~\ref{sec:inventory}).
 
 % =============================================================================
@@ -205,7 +204,7 @@ trained on the movements $\sigma_i(k)$ of all training intersections. At an unse
 intersection $j$ it must value $\sigma_j(k)$, but nothing in \eqref{eq:indexed} relates
 $\sigma_j(k)$ to the movements seen in training. Two failures are possible.
 \emph{Untrained rows}: if $A_j$ is larger than the phase count of every training
-intersection, the extra rows are never updated. On our main test network, $37.5\%$ of the
+intersection, the extra rows are never updated. On the main test network, $37.5\%$ of the
 legal actions are scored by such rows. \emph{Conflicting meaning}: trained rows mean
 different movements in different networks. Phase~1 is a protected left turn in
 \texttt{arterial4x4} and \texttt{grid4x4}, but a straight movement in \texttt{cologne3} and
@@ -260,7 +259,7 @@ read from the direction field of the simulator's link record; the same flags ent
 $o_i^{\rm own}$.
 
 \subsection{Phase-relational read-out}\label{sec:head}
-Our head scores each phase from the state vector and the phase's descriptor. It replaces
+The phase-relational head scores each phase from the state vector and the phase's descriptor. It replaces
 \eqref{eq:indexed} with
 \begin{equation}
 Q_\theta(o_i,k) \;=\; f_\psi\!\big([\,h_\theta(o_i)\,\Vert\,\phi_i(k)\,]\big),
@@ -288,7 +287,7 @@ $\theta$ to the workers, and each worker trains its copy $\theta_c$ for two epis
 Double DQN~\cite{ddqn} (Section~\ref{sec:training}). The server then sets
 $\theta\leftarrow\sum_c (n_c/n)\,\theta_c$, where $n_c$ is the number of samples collected
 by worker $c$ and $n=\sum_c n_c$. For the indexed head, row $k$ is averaged only over the
-networks that use it; our head has no such rows and uses plain averaging. After every
+networks that use it; the phase-relational head has no such rows and uses plain averaging. After every
 round, the averaged $\theta$ is evaluated on a network never used for training; that
 network receives only $\theta$.
 
@@ -296,8 +295,8 @@ network receives only $\theta$.
 \section{Experimental Setup}\label{sec:setup}
 
 \subsection{Networks}\label{sec:scenarios}
-We use the traffic simulator SUMO (Simulation of Urban MObility)~\cite{sumo} and the
-networks of the RESCO benchmark~\cite{resco} (Table~\ref{tab:networks}). We train on
+Experiments use the traffic simulator SUMO (Simulation of Urban MObility)~\cite{sumo} and the
+networks of the RESCO benchmark~\cite{resco} (Table~\ref{tab:networks}). Training uses
 \texttt{arterial4x4}, \texttt{cologne3} and \texttt{ingolstadt7} with RESCO's traffic. No
 test network or its traffic is seen in training, except in the \emph{Diversity} setting and
 the fine-tuning runs, which say so. The main test network is \texttt{grid4x4}. It has more
@@ -319,7 +318,7 @@ map. Cluj has parallel boulevards joined by cross streets, close to a distorted 
 Timi\c{s}oara has ring boulevards crossed by radial roads (Fig.~\ref{fig:cities}). Side
 streets are left out, so each network has tens of signals. OpenStreetMap does not record
 signal timings, so SUMO's network builder \texttt{netconvert} guesses every signal program.
-We removed entries that could reach almost no exit and joined the ends of most road
+Entries that could reach almost no exit were removed and joined the ends of most road
 segments shorter than one car (one, 0\,m long, blocked a boulevard); after this, every entry
 reaches every exit. Signal timings and traffic in the two cities are synthetic. Trips run
 between random boundary roads, depart in the first 3000\,s of the hour so that they can
@@ -374,9 +373,9 @@ completion rate).}
 
 \subsection{Experimental settings}\label{sec:settings}
 A \emph{setting} fixes the training and test networks, the traffic files and the yellow
-interval. We use seven. \emph{Benchmark}: the training and test networks of
+interval. There are seven. \emph{Benchmark}: the training and test networks of
 Table~\ref{tab:networks} with RESCO's route files, evaluation windows and 3\,s yellow.
-\emph{Benchmark timing}: the same 3\,s yellow, but our earlier route files and windows.
+\emph{Benchmark timing}: the same 3\,s yellow, but earlier route files and windows.
 \emph{Internal}: the same networks with SUMO's default 2\,s yellow. \emph{Four-phase
 control} and \emph{triple demand}: Internal, with the test network replaced by the four-phase
 grid or by \texttt{grid4x4} at three times the traffic. \emph{Diversity}: Internal, with the
@@ -421,12 +420,12 @@ run from its released code (Section~\ref{sec:braun}).
 \subsection{Metrics and statistics}\label{sec:metrics}
 \emph{Reward} is $r_i$ (Section~\ref{sec:problem}) averaged over all decisions of the
 evaluation. It is close to zero when queues stay bounded and large and negative (thousands)
-in gridlock; we use it only inside this study. \emph{Waiting time} is the time a vehicle
+in gridlock; it is used only inside this study. \emph{Waiting time} is the time a vehicle
 spends below 0.1\,m/s. \emph{Delay}, RESCO's main metric, is the time lost compared with
 driving at free-flow speed (SUMO's \texttt{timeLoss}). \emph{Trip time} is the time from
 departure to arrival. These three are averaged over vehicles that \emph{arrived}, so a
-controller that strands traffic looks better on them. We therefore always report
-\emph{completion} next to every delay value: the share of departed vehicles that reach
+controller that strands traffic looks better on them. Every delay value is therefore reported with
+\emph{completion}: the share of departed vehicles that reach
 their destination before the simulation stops after a fixed 3600\,s. An unfinished trip was
 still on the road at that moment (driving, queued or, under a poor controller, in
 gridlock); every route can be driven.
@@ -434,17 +433,17 @@ gridlock); every route can be driven.
 Policies are evaluated on the test network after each round. \emph{Final}, the last round,
 involves no selection and is the main result; all trip-level numbers and figures use it.
 \emph{Best}, the best per-round evaluation, only shows that conclusions do not depend on the
-round. We measure significance by $|\Delta|/\mathrm{SE}$: the difference of two six-seed
+round. Significance is measured by $|\Delta|/\mathrm{SE}$: the difference of two six-seed
 means divided by its standard error (SE, unpaired). A difference is significant if
 $|\Delta|/\mathrm{SE}\ge2$. A number in parentheses after a comparison is this ratio, and a
-pair $a/b$ gives it at the best and final round. We also check that no single seed decides a
+pair $a/b$ gives it at the best and final round. No single seed may decide a
 result. Values written $x\pm y$ are mean $\pm$ standard error over seeds.
 
 
 % =============================================================================
 \section{Results}\label{sec:results}
 
-Each subsection answers one question. Fig.~\ref{fig:results} places every controller by
+Fig.~\ref{fig:results} places every controller by
 delay and completion.
 
 \begin{figure*}[t]
@@ -460,9 +459,9 @@ a controller that strands traffic moves left rather than down.}
 
 % -----------------------------------------------------------------------------
 \subsection{Why does the indexed head fail?}\label{sec:control}
-\emph{Test.} To separate the two causes of Section~\ref{sec:problem}, we replace the test
-network with a four-phase grid (Four-phase control setting, 2\,s yellow) and keep the
-training networks. Its signals have no more phases than \texttt{arterial4x4}, so every row
+\emph{Test.} To separate the two causes of Section~\ref{sec:problem}, the test
+network is replaced by a four-phase grid (Four-phase control setting, 2\,s yellow); the
+training networks stay the same. Its signals have no more phases than \texttt{arterial4x4}, so every row
 the indexed head can select is trained. If untrained rows were the cause, the indexed head
 would work here.
 
@@ -477,7 +476,7 @@ for untrained rows (a wider head, training networks with more phases) would not 
 
 % -----------------------------------------------------------------------------
 \subsection{Does it transfer to the unseen test network?}\label{sec:zeroshot}
-\emph{Test.} We train on the three training networks and test on \texttt{grid4x4} with no
+\emph{Test.} The heads are trained on the three training networks and tested on \texttt{grid4x4} with no
 further training, in the Benchmark and Benchmark-timing settings (Table~\ref{tab:zeroshot}).
 
 \emph{Result.} The indexed head gridlocks, completing only 21\% of trips (12--32\% per
@@ -540,12 +539,11 @@ training round, Benchmark setting. Line: six-seed mean; band: seed range.}
 
 % -----------------------------------------------------------------------------
 \subsection{Does it transfer to other unseen networks?}\label{sec:unseen}
-\emph{Test.} We test the same final checkpoints, with no further training, on three more
+\emph{Test.} The same final checkpoints are tested, with no further training, on three more
 RESCO networks (each in its RESCO window, 3\,s yellow) and on the city networks.
 \texttt{cologne1} and \texttt{cologne8} share no signal with \texttt{cologne3} (the nearest
 training signal is 685\,m and more than 4\,km away). Of the 21 signals of
-\texttt{ingolstadt21}, 14 are new and 7 also appear in \texttt{ingolstadt7}. We left out
-\texttt{ingolstadt1}, whose only signal is a training signal (overlap checked by signal
+\texttt{ingolstadt21}, 14 are new and 7 also appear in \texttt{ingolstadt7}. \texttt{ingolstadt1} is left out: its only signal is a training signal (overlap checked by signal
 identifier and position). All three networks have six-phase intersections, more than any
 training network.
 
@@ -619,10 +617,10 @@ any one seed removed), but max pressure strands 3.2\% of trips in one jam at a j
 not a general win over max pressure.
 
 \emph{Result, cities, other learned methods.} FRAP has no movement tables for these
-networks, so we derived them automatically. Each link becomes one of RESCO's twelve compass movements from its lane headings,
+networks, so they were derived automatically. Each link becomes one of RESCO's twelve compass movements from its lane headings,
 and each phase becomes the movement pair it releases most (130 of 175 phases contain a full
-pair, 43 one movement of a pair, 2 none). We use FRAP's six five-round Benchmark
-checkpoints. FRAP ties with the head in Cluj (four FRAP seeds above 99\%, two near 84\%) and
+pair, 43 one movement of a pair, 2 none). FRAP's six five-round Benchmark
+checkpoints are used. FRAP ties with the head in Cluj (four FRAP seeds above 99\%, two near 84\%) and
 completes fewer trips in Timi\c{s}oara (no seed above 94\%). Braun's method (six snapshots
 per phase set, Section~\ref{sec:braun}) completes fewer trips and has higher delay than the
 head in both cities (no seed reaches 99\%). IPPO and IDQN train one policy per network, which
@@ -642,7 +640,7 @@ Cluj. No on \texttt{ingolstadt21}, even after fine-tuning.
 
 % -----------------------------------------------------------------------------
 \subsection{How does it perform on the training networks?}\label{sec:indist}
-\emph{Test.} We evaluate the same policies on the training networks \texttt{cologne3} and
+\emph{Test.} The same policies are evaluated on the training networks \texttt{cologne3} and
 \texttt{ingolstadt7} at benchmark settings (Table~\ref{tab:indist}).
 
 \emph{Result.} The indexed head is worse here too: 106.5 and 50.7\,s delay against 21.7 and
@@ -656,7 +654,7 @@ IPPO and IDQN results and to max pressure, with ten training episodes per networ
 rounds of two), about one tenth of RESCO's per-network budget. Its completion is lower
 than that of max pressure (94.9\% against 98.6\%; five seeds complete 95--99\%, one
 78.7\%). RESCO does not publish completion. On \texttt{ingolstadt7} max pressure has lower delay (26.6 against 38.5\,s) at
-slightly lower completion (88.5\% against 90.8\%). Our \texttt{ingolstadt7} lacks one green
+slightly lower completion (88.5\% against 90.8\%). The \texttt{ingolstadt7} used here lacks one green
 phase of the benchmark's copy, at one of seven intersections
 (Section~\ref{sec:artifacts}, item~5), so its absolute values are not strictly comparable
 with published ones (all controllers here use the same network).
@@ -697,7 +695,7 @@ vehicles only; read them with completion (Compl.). ---: not published by RESCO.
 
 % -----------------------------------------------------------------------------
 \subsection{Does more training close the gap? Comparison with FRAP}\label{sec:budget}
-\emph{Test.} We train for 20 rounds instead of five (two and a half to four times the
+\emph{Test.} Training runs for 20 rounds instead of five (two and a half to four times the
 standard budget) in the Internal setting, and add FRAP with the hand-written phase tables of
 every network (six seeds each; internal comparison). FRAP's input (movement pressure, current
 phase) excludes the turn features of Section~\ref{sec:artifacts}, item~7.
@@ -707,7 +705,7 @@ magnitude worse (best/final reward $-5081.48$/$-7073.95$ against $-0.124$/$-0.28
 10.24/15.53), and its gap is larger at the final round than at its best, the opposite of
 what too little training would produce. FRAP also transfers ($-0.253$/$-1.115$),
 an independent confirmation that what matters is choosing outputs by what a phase does, not
-our particular features. The phase-relational head beats FRAP at the best
+the particular features used here. The phase-relational head beats FRAP at the best
 round on all six seeds (2.68) without any table; at the final round the difference is not
 significant (1.38). FRAP loses more from its best to its final round (a factor of 4.41
 against 2.25), and its final-round seed spread is sixteen times larger.
@@ -717,13 +715,13 @@ less stable.
 
 % -----------------------------------------------------------------------------
 \subsection{Comparison with Braun}\label{sec:braun}
-\emph{Test.} We ran the released code of Braun~\cite{graphiface}, at the commit cited in
+\emph{Test.} The released code of Braun~\cite{graphiface} was run, at the commit cited in
 that paper, on the test network and both RESCO training networks, with the same trip-level
-evaluation as every other method (our driver reproduces its own evaluator exactly). The
+evaluation as every other method (the driver reproduces its own evaluator exactly). The
 method replaces a network's signal program with every maximal set of non-conflicting
 movements (17 phases instead of 8 on \texttt{grid4x4}). Training uses its own settings
 (proximal policy optimization, PPO; 85 iterations; throughput reward; 10\,s decisions; 20\,s
-minimum green; 3\,s yellow), 85 times the simulated time used to train our head; six seeds,
+minimum green; 3\,s yellow), 85 times the simulated time used to train the phase-relational head; six seeds,
 with sampled actions at evaluation, as in its own protocol.
 
 \emph{Result.} The phase-relational head has lower delay than Braun's method on all three
@@ -737,11 +735,11 @@ set, so the action space does not explain the gap. The generated phases help tha
 max pressure on \texttt{grid4x4} (79.2 against 90.9\,s, at 98.4\% and 95.4\%), hurt it on
 \texttt{cologne3} (67.7 against 26.4\,s, at 96.7\% and 98.6\%) and gridlock it on
 \texttt{ingolstadt7} (44.1\% completion). Three differences limit this comparison: the
-method optimizes throughput and completes more trips than our head on both training
+method optimizes throughput and completes more trips than the phase-relational head on both training
 networks; it was designed on other networks; and its published action space differs, so it is
 not RESCO-comparable.
 
-\emph{Answer.} Our head has 2.2--6.1 times lower delay with 1/85 of the simulated training
+\emph{Answer.} The phase-relational head has 2.2--6.1 times lower delay with 1/85 of the simulated training
 time; completion is higher on the test network and 2--5 points lower on the training
 networks.
 
@@ -749,7 +747,7 @@ networks.
 \section{Analysis}\label{sec:analysis}
 
 \subsection{Re-test of earlier interventions}\label{sec:inventory}
-Before the cause was found, we tested 41 interventions with the indexed head
+Before the cause was found, 41 interventions were tested with the indexed head
 (Table~\ref{tab:inventory}): 32 were null or negative, four inconclusive and five
 significant. Of the five, three are test-time procedures that do
 not change the learned policy, and one (fine-tuning on the test network) was matched by a
@@ -832,7 +830,7 @@ start every round from the same weights. These results come from one group of si
 FRAP transfers well but does poorly on the training networks. FRAP's input is the
 \emph{pressure} of each traffic movement: the cars waiting to make it minus the cars on the
 road it leads to. When that road leaves the map, the second term is missing and the input
-is just a queue length. We call \emph{coverage} the share of a signal's twelve possible
+is just a queue length. \emph{Coverage} is the share of a signal's twelve possible
 movements (four approaches, three turns each) that lead into another signal of the network,
 read from RESCO's hand-written movement wiring. Coverage tracks FRAP's results: 75\% on
 \texttt{grid4x4} and \texttt{arterial4x4}, where it does well, and 39\% on
@@ -847,7 +845,7 @@ falls back to a training network when the output is too narrow for the test netw
 (2)~\emph{Leaked test network}: a training network file identical to the test network's.
 (3)~\emph{Untrained output rows} (Section~\ref{sec:problem}). (4)~\emph{Settings drift} from
 the benchmark's route files, windows or yellow interval. (5)~\emph{A missing signal phase} in
-our \texttt{ingolstadt7} (Table~\ref{tab:indist}). (6)~\emph{Stranded vehicles}, which
+the \texttt{ingolstadt7} used here (Table~\ref{tab:indist}). (6)~\emph{Stranded vehicles}, which
 improve delay and trip time averaged over arrived vehicles. (7)~\emph{A corrupted input
 feature}: a turn-flag parser (features 8--10 of $\phi$, turn flags of $o_i^{\rm own}$) also
 matched the link's signal-state character, so a red link read as a right turn; every learned
@@ -857,8 +855,8 @@ Pitfalls 1, 2 and 6 arise from standard evaluation code.
 % =============================================================================
 \section{Discussion and Limitations}\label{sec:discussion}
 The head belongs to an existing family of phase-invariant designs~\cite{frap,attendlight};
-our additions are listed in Section~\ref{sec:intro}. Scope:
-(i)~TransferLight~\cite{transferlight} is not among the compared methods. (ii)~We use one
+the additions of this paper are listed in Section~\ref{sec:intro}. Scope:
+(i)~TransferLight~\cite{transferlight} is not among the compared methods. (ii)~The study uses one
 simulator, four RESCO test networks and two city networks with generated signal programs and
 synthetic traffic, and shorter training budgets than published work. (iii)~The head does not beat max pressure in
 general: max pressure has lower delay at similar completion on the unseen RESCO networks, on
