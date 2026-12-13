@@ -8905,12 +8905,52 @@ interior). The main cause is a **circular gridlock**: a 160 m loop of six edges 
 (`cluster_1976530827_…`, `cluster_1976530845_…`, `cluster_1976531023_…`). Each edge's queue waits
 for the next; the loop holds 32 vehicles and **111 more are queued on edges that lead into it**
 within three edges (e.g. `-427766421` 34, `427621916` 18, `186904972#0` 10). 143/213 = 67%.
-Queues start growing ~1200–1800 s. Max pressure releases vehicles into 9–12 m exit edges it
-cannot see filling (pressure ignores downstream space), so the block locks. The phase head
-completes 99.6% on the same traffic, so the loop is avoidable.
+Queues start growing ~1200–1800 s. ~~Max pressure releases vehicles into 9–12 m exit edges it
+cannot see filling~~ — **this mechanism was a guess; §116f tests it and finds a different one.**
 
 **Paper:** heavy-traffic paragraph now says two thirds of max pressure's unfinished trips are in
 or behind one gridlocked 160 m loop around a block between three merged junctions.
+
+## 116f. Heavy Timișoara: the gridlock mechanism, max pressure vs the phase head (2026-12-13)
+
+**Question (user):** check exactly that §116e is what happens, max pressure vs our head.
+**Tool:** `diagnostics/trace_gridlock.py` (wraps `eval_ours.py`; every 5 s: vehicles/halted on
+the six loop edges, signal states of the three loop signals, network-wide count of green links
+whose exit lane has no room for one more car ((n+1)·7.5 m > length); end-of-hour blocker detail
+per stuck vehicle: leader, next signal, junction foes). `MP_VARIANT=guard` = max pressure in
+which a movement into a full exit adds no pressure (the causal test). Same config and SUMO seed
+as the eval; one episode each.
+
+| controller | completion | loop halted @20/40/60 min | green into full exit, loop signals / other | signal A: green share of the loop approach, by 20-min third |
+|---|---|---|---|---|
+| max pressure | 90.2% | 14 / 31 / 32 | **13.2%** / 3.7% | 0.20 / 0.02 / **0.00** |
+| max pressure + full-exit guard | 86.8% | 1 / 0 / 0 | 0.2% / 3.7% | 0.28 / 0.29 / 0.20 |
+| phase head s3 | 100.0% | 1 / 1 / 0 | 0.4% / 3.8% | 0.44 / 0.43 / 0.34 |
+| phase head s25 | 100.0% (95.1% in an earlier identical run) | 0 / 3 / 0 | 0.4% / 4.1% | 0.42 / 0.46 / 0.51 |
+| phase head s7–s21 (first pass) | 100.0% | loop max 3–6 halted, empty at end | — | — |
+
+**The mechanism (verified).** Signal A = `cluster_1976530827_…` (netconvert-merged). Its approach
+`-427766421` (lane 1: 34 cars) exits into `718867556`, 11.7 m long, which holds one car; that car
+is blocked behind a vehicle inside priority junction `1976530823`, entering loop edge
+`427621919#0` (6 cars, waiting at signal B). Max pressure's pressure for that phase is ≈ 2×34 − 1
+= 67 (the implementation counts the in-lane once per link) against ≈ 36 for the loop approach
+`186906801#0` (21 cars): a one-car exit can never show high downstream occupancy, so the blocked
+movement keeps the highest pressure and keeps the green. The loop approach's green share falls
+0.20 → 0.02 → 0.00; its front cars wait at A's red with the `-427766421` cars as junction foes.
+The cycle closes: `186906801#0` (red at A) ← `197172651#0` ← … ← `427621922#0` ← `427621919#0`
+← `718867556` (blocked) ← A's held green. Teleport is off (`time_to_teleport -1`, RESCO
+default), so it never clears. One link stays unexplained: the front cars of `427621922#0` stop at
+its end with a green ahead, no leader and no junction foes reported.
+
+**Causal test.** The full-exit guard removes the loop gridlock completely (loop empty, no trip
+stranded on or behind it) — confirming the mechanism — but jams elsewhere (86.8%, delay 103.8 s),
+so it is not a better controller. The phase head spreads A's green (34–51% to the loop approach
+throughout) and gives green into a full exit at the loop signals 0.4% of the time vs 13.2%.
+
+**Caveat on the phase head:** seed 25 gave 95.1% (15 stuck on the loop) in one run and 100% in an
+identical rerun — the learned policy's eval is not bit-reproducible here, and it too can lock the
+loop. Paper: heavy paragraph now says max pressure "holds the green on a queue whose one-car exit
+is blocked" at the loop's merged junctions.
 
 ## Open questions / next steps
 

@@ -66,4 +66,6 @@ Timișoara: fixed time 100%, max pressure 90.2%).
 Known layout weakness at heavy demand: in Timișoara two thirds of max pressure's unfinished
 trips are in or behind a 160 m gridlock loop around one block
 (`427621919#0 → 427621922#0 → 231455200#0 → 197172651#0 → 186906801#0 → 718867556`) between three
-netconvert-merged signals. Find it with `diagnostics/trace_stranded.py`.
+netconvert-merged signals. Cause (fidings §116f): at `cluster_1976530827_…` max pressure keeps
+the green on `-427766421`, whose 11.7 m exit `718867556` holds one blocked car, so its pressure
+stays highest. Trace with `diagnostics/trace_stranded.py` / `diagnostics/trace_gridlock.py`.

@@ -323,9 +323,8 @@ max pressure completes at least 95\% of trips while fixed time has clearly highe
 (Table~\ref{tab:networks}). Each city also has a \emph{heavy} version ($1.4$ and $2.1$ times
 the traffic), the heaviest level tried at which one rule-based controller still completes
 almost every trip and the other clearly does not (one episode: in Cluj max pressure 98.9\%,
-fixed time 79.4\%; in Timi\c{s}oara fixed time 100.0\%, max pressure 90.2\%). One step
-heavier in Cluj (about $1.75$ times) both complete at most 71\%, which measures gridlock
-rather than control. No city signal has more than four phases, fewer than
+fixed time 79.4\%; in Timi\c{s}oara fixed time 100.0\%, max pressure 90.2\%); at
+$1.75$ times in Cluj both gridlock (at most 71\%). No city signal has more than four phases, fewer than
 \texttt{arterial4x4}, so the indexed head has no untrained outputs there: like the
 four-phase control, the cities test conflicting meaning alone, on two new shapes.
 
@@ -631,7 +630,7 @@ five of six seeds, 2.36), FRAP with derived tables ($74.4\pm3.1\%$; 4.56; delay 
 head ($25.7\pm3.5\%$; 15.57). In heavy Timi\c{s}oara it completes $99.6\pm0.2\%$ at
 $61.3\pm1.9$\,s. Fixed time completes as many trips (100.0\%; 1.44) with almost twice the
 delay (115.6\,s; 29.34). Max pressure has no significantly different delay (60.4\,s; 0.45)
-but completes only 90.2\%, and two thirds of its unfinished trips stand in or behind one gridlocked 160\,m loop around a block between three junctions that \texttt{netconvert} merged. FRAP (derived tables, $77.1\pm4.3\%$;
+but completes only 90.2\%, and two thirds of its unfinished trips are in or behind one gridlocked loop at three merged junctions, where it holds the green on a queue whose one-car exit is blocked. FRAP (derived tables, $77.1\pm4.3\%$;
 5.19), Braun's method (65.8\% and 83.3\%; $\ge4.85$) and the indexed head ($35.1\pm5.1\%$;
 12.65) complete fewer trips.
 

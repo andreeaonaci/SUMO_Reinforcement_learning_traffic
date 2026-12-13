@@ -119,7 +119,9 @@ made the first Timișoara build jam max pressure at every demand level.
 77%, Braun ≤83%. **Cluj heavy is the head's largest gap to max pressure (193 vs 142 s, 92.4 vs
 98.9%, 6.99)**; Timișoara heavy delay ties mp (61.3 vs 60.4, 0.45), mp completes only 90.2%
 (§116e: 67% of its unfinished trips are in/behind a 160 m gridlock loop around one block
-between three netconvert-merged signals — not the §116b junction). Paper city numbers use the `delay` field (Timișoara normal 58.7 vs 73.4 s,
+between three netconvert-merged signals — not the §116b junction; §116f: verified cause = mp holds green
+on a 34-car queue whose 11.7 m exit is blocked — a one-car exit keeps pressure highest; a full-exit
+guard removes the loop jam; phase head 5/6 seeds keep it clear, s25 not reproducible 95–100%). Paper city numbers use the `delay` field (Timișoara normal 58.7 vs 73.4 s,
 7.45); the 59.0/73.7 figures below are tripinfo `ti_delay`. `fig:results` is now 10 panels.
 **§116c (2026-12-12):** FRAP and Braun also run zero-shot on both cities
 (`analyse/run_romania_baselines.sh`), figure `fig:cities` in the paper. Phase beats Braun in both
