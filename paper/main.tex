@@ -418,7 +418,7 @@ optimization) and \emph{IDQN} (independent DQN), which train one controller per
 intersection, are published RESCO results~\cite{resco}. \emph{Braun}~\cite{graphiface} is
 run from its released code (Section~\ref{sec:braun}).
 
-\subsection{Metrics and statistics}
+\subsection{Metrics and statistics}\label{sec:metrics}
 \emph{Reward} is $r_i$ (Section~\ref{sec:problem}) averaged over all decisions of the
 evaluation. It is close to zero when queues stay bounded and large and negative (thousands)
 in gridlock; we use it only inside this study. \emph{Waiting time} is the time a vehicle
@@ -426,7 +426,10 @@ spends below 0.1\,m/s. \emph{Delay}, RESCO's main metric, is the time lost compa
 driving at free-flow speed (SUMO's \texttt{timeLoss}). \emph{Trip time} is the time from
 departure to arrival. These three are averaged over vehicles that \emph{arrived}, so a
 controller that strands traffic looks better on them. We therefore always report
-\emph{completion}, the share of departing vehicles that arrive, next to every delay value.
+\emph{completion} next to every delay value: the share of departed vehicles that reach
+their destination before the simulation stops after a fixed 3600\,s. An unfinished trip was
+still on the road at that moment (driving, queued or, under a poor controller, in
+gridlock); every route can be driven.
 
 Policies are evaluated on the test network after each round. \emph{Final}, the last round,
 involves no selection and is the main result; all trip-level numbers and figures use it.
