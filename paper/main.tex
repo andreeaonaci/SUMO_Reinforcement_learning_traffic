@@ -293,7 +293,9 @@ round, the averaged policy is evaluated on a network never used for training.
 
 \subsection{Networks}\label{sec:scenarios}
 We use SUMO~\cite{sumo} and the RESCO networks~\cite{resco} (Table~\ref{tab:networks}). We
-train on \texttt{arterial4x4}, \texttt{cologne3} and \texttt{ingolstadt7}, and test on
+train on \texttt{arterial4x4}, \texttt{cologne3} and \texttt{ingolstadt7} with RESCO's traffic;
+no test network or its traffic is seen in training, except where the \emph{Diversity}
+setting and the fine-tuning runs say so. We test on
 \texttt{grid4x4}, which has more phases than any training network, so it exposes both
 failures of Section~\ref{sec:problem}. \texttt{arterial4x4} and \texttt{grid4x4} are
 synthetic $4\times4$ lattices. The other RESCO networks are cut from models of Cologne and
@@ -340,30 +342,30 @@ several merged junctions). Map data
 
 \begin{table}[ht]
 \caption{Networks. \textnormal{Sig.}: signals. $A$: green phases per signal.
-\textnormal{Dep.}: vehicles departing in the evaluation window (the denominator of every
+Traffic: RESCO's route files or synthetic trips, $\times$: multiple of the normal demand. \textnormal{Dep.}: vehicles departing in the evaluation window (the denominator of every
 completion rate). \textnormal{Cov.}: share of movements with a downstream lane inside the
 modeled area (Section~\ref{sec:frapcov}); ---: not computed.}
 \label{tab:networks}
 \centering\scriptsize\setlength{\tabcolsep}{4pt}
-\begin{tabular}{@{}llrrrr@{}}
+\begin{tabular}{@{}lllrrrr@{}}
 \toprule
-Network & Role & Sig. & $A$ & Dep. & Cov. \\
+Network & Role & Traffic & Sig. & $A$ & Dep. & Cov. \\
 \midrule
-\texttt{arterial4x4} & train & $16$ & $5$ & $2484$ & $75\%$ \\
-\texttt{cologne3} & train & $3$ & $3$--$4$ & $2856$ & $33\%$ \\
-\texttt{ingolstadt7} & train & $7$ & $2$--$3$ & $3031$ & $39\%$ \\
-\texttt{grid4x4} & \textbf{test} & $16$ & $8$ & $1473$ & $75\%$ \\
-\texttt{cologne1} & test & $1$ & $6$ & $2015$ & --- \\
-\texttt{cologne8} & test & $8$ & $2$--$6$ & $2046$ & --- \\
-\texttt{ingolstadt21} & test & $21$ & $2$--$6$ & $4281$ & --- \\
+\texttt{arterial4x4} & train & RESCO & $16$ & $5$ & $2484$ & $75\%$ \\
+\texttt{cologne3} & train & RESCO & $3$ & $3$--$4$ & $2856$ & $33\%$ \\
+\texttt{ingolstadt7} & train & RESCO & $7$ & $2$--$3$ & $3031$ & $39\%$ \\
+\texttt{grid4x4} & \textbf{test} & RESCO & $16$ & $8$ & $1473$ & $75\%$ \\
+\texttt{cologne1} & test & RESCO & $1$ & $6$ & $2015$ & --- \\
+\texttt{cologne8} & test & RESCO & $8$ & $2$--$6$ & $2046$ & --- \\
+\texttt{ingolstadt21} & test & RESCO & $21$ & $2$--$6$ & $4281$ & --- \\
 \midrule
-$4$ irregular grids & test, div.\ train & $7$--$29$ & $2$--$4$ & $1200$ & --- \\
-$4$-phase grid & control test & $9$ & $4$ & $3500$ & --- \\
-Cluj-Napoca & city test & $23$ & $2$--$4$ & $3174$ & --- \\
-Timi\c{s}oara & city test & $45$ & $2$--$4$ & $1047$ & --- \\
-Cluj-Napoca, heavy & city stress & $23$ & $2$--$4$ & $4450$ & --- \\
-Timi\c{s}oara, heavy & city stress & $45$ & $2$--$4$ & $2164$ & --- \\
-\texttt{grid4x4}, $3\times$ demand & stress test & $16$ & $8$ & $4419$ & $75\%$ \\
+$4$ irregular grids & test, div.\ train & synthetic & $7$--$29$ & $2$--$4$ & $1200$ & --- \\
+$4$-phase grid & control test & synthetic & $9$ & $4$ & $3500$ & --- \\
+Cluj-Napoca & city test & synthetic & $23$ & $2$--$4$ & $3174$ & --- \\
+Timi\c{s}oara & city test & synthetic & $45$ & $2$--$4$ & $1047$ & --- \\
+Cluj-Napoca, heavy & city stress & synth., $1.4\times$ & $23$ & $2$--$4$ & $4450$ & --- \\
+Timi\c{s}oara, heavy & city stress & synth., $2.1\times$ & $45$ & $2$--$4$ & $2164$ & --- \\
+\texttt{grid4x4}, $3\times$ demand & stress test & RESCO, $3\times$ & $16$ & $8$ & $4419$ & $75\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -629,7 +631,7 @@ five of six seeds, 2.36), FRAP with derived tables ($74.4\pm3.1\%$; 4.56; delay 
 head ($25.7\pm3.5\%$; 15.57). In heavy Timi\c{s}oara it completes $99.6\pm0.2\%$ at
 $61.3\pm1.9$\,s. Fixed time completes as many trips (100.0\%; 1.44) with almost twice the
 delay (115.6\,s; 29.34). Max pressure has no significantly different delay (60.4\,s; 0.45)
-but completes only 90.2\%, a stranding we did not trace at this demand (at normal demand it is one merged junction). FRAP (derived tables, $77.1\pm4.3\%$;
+but completes only 90.2\%, and two thirds of its unfinished trips stand in or behind one gridlocked 160\,m loop around a block between three junctions that \texttt{netconvert} merged. FRAP (derived tables, $77.1\pm4.3\%$;
 5.19), Braun's method (65.8\% and 83.3\%; $\ge4.85$) and the indexed head ($35.1\pm5.1\%$;
 12.65) complete fewer trips.
 

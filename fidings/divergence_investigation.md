@@ -8859,8 +8859,8 @@ city test may be too easy to separate methods. User asked for a heavy version of
 | Timisoara 1.8 | ~1450 | 66.2 s / 99.2% | 110.1 s / 100% | too close to normal |
 
 Rule: the heaviest level at which one rule-based controller still completes almost everything
-and the other clearly does not. In Timisoara it is max pressure that drops (assumed to be the
-merged junction `cluster_1978199620_1984971622` of §116b — **not traced at this demand**).
+and the other clearly does not. In Timisoara it is max pressure that drops (traced in §116e:
+mostly a gridlock loop between three merged junctions, not the §116b junction).
 
 **Results** (`python3 analyse/summarize_cities.py cluj_heavy timisoara_heavy`; 6 seeds x 5 ep,
 `delay` field, completion vs departures; configs `environments_unseen/*_heavy`, evals
@@ -8884,10 +8884,33 @@ ft compl tie (1.44), delay 29.34; FRAP 5.19 / 6.79; Braun ≥4.85; indexed 12.65
 **Reading.** The learned-method ordering holds under heavy traffic (phase > FRAP > Braun >
 indexed on completion, both cities). Cluj heavy is the head's **largest gap to max pressure**
 in the study — reinforces "comes close, does not beat". Timisoara heavy: no delay win over mp
-any more (tie), completion advantage only because mp strands 9.8% (location not traced at
-this demand; at normal demand it is the merged junction, §116b). Paper: tab:networks rows, setup sentence on heavy calibration, "Result,
+any more (tie), completion advantage only because mp strands 9.8% (traced in §116e: a gridlock
+loop around one block between three merged junctions). Paper: tab:networks rows, setup sentence on heavy calibration, "Result,
 cities, heavy traffic" paragraph, Answer, abstract clause, max-pressure limitation; fig:results
 now 10 panels (bottom row ingolstadt7 + four city panels). Internal only.
+
+## 116e. Where max pressure strands traffic in heavy Timișoara (2026-12-13)
+
+**Why.** §116d/paper had said "again the merged junction" without tracing it. One traced
+max-pressure episode (deterministic: all five eval episodes give 90.2%), same config and
+seed as the eval; script wraps `eval_ours.py`, samples per-edge halting every 300 s and dumps
+every vehicle still in the net at t=3600 (`diagnostics/trace_stranded.py`, usage in its
+docstring).
+
+**Result.** 213 unfinished = 203 in the net (all stopped, accumulated wait ≥1000 s) + 10 never
+inserted. **They are not mainly at `cluster_1978199620_1984971622`** (only 19, inside its
+interior). The main cause is a **circular gridlock**: a 160 m loop of six edges around one block
+(`427621919#0 → 427621922#0 → 231455200#0 → 197172651#0 → 186906801#0 → 718867556`, lengths
+44/11/21/9/63/12 m) passing three netconvert-merged signals
+(`cluster_1976530827_…`, `cluster_1976530845_…`, `cluster_1976531023_…`). Each edge's queue waits
+for the next; the loop holds 32 vehicles and **111 more are queued on edges that lead into it**
+within three edges (e.g. `-427766421` 34, `427621916` 18, `186904972#0` 10). 143/213 = 67%.
+Queues start growing ~1200–1800 s. Max pressure releases vehicles into 9–12 m exit edges it
+cannot see filling (pressure ignores downstream space), so the block locks. The phase head
+completes 99.6% on the same traffic, so the loop is avoidable.
+
+**Paper:** heavy-traffic paragraph now says two thirds of max pressure's unfinished trips are in
+or behind one gridlocked 160 m loop around a block between three merged junctions.
 
 ## Open questions / next steps
 

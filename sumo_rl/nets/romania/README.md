@@ -54,3 +54,16 @@ synthetic.** Disclose this beside any number.
 Before the layout repairs Timisoara stranded 21-34% of vehicles under max pressure at every
 demand level, even 600 veh/h (queues waiting > 2000 s next to the 0 m edge above).
 The heavier Timisoara level still strands 7% under max pressure, so the lighter one is used.
+
+## Heavy versions (fidings §116d, §116e)
+
+`cluj/cluj_heavy.rou.xml` (`make_routes.py cluj 0.5 3000 2.0 _heavy`, 4450 departures) and
+`timisoara/timisoara_heavy.rou.xml` (`make_routes.py timisoara 1.2 3000 2.0 _heavy`, 2164),
+configs `environments_unseen/{cluj,timisoara}_heavy/`. Heaviest level at which one rule-based
+controller still completes almost everything (Cluj: max pressure 98.9%, fixed time 79.4%;
+Timișoara: fixed time 100%, max pressure 90.2%).
+
+Known layout weakness at heavy demand: in Timișoara two thirds of max pressure's unfinished
+trips are in or behind a 160 m gridlock loop around one block
+(`427621919#0 → 427621922#0 → 231455200#0 → 197172651#0 → 186906801#0 → 718867556`) between three
+netconvert-merged signals. Find it with `diagnostics/trace_stranded.py`.
