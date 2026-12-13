@@ -37,25 +37,25 @@ Traffic Signal Control Across Heterogeneous\\Intersection Topologies}
 \maketitle
 
 \begin{abstract}
-We present a traffic signal controller, trained once, that runs on road networks it has
-never seen, without retraining or per-intersection configuration. Its key part is a
-\emph{phase-relational} output head: instead of one output per phase number, one shared
-scorer rates every candidate phase from ten simulator-read features of the lanes it releases. The same weights serve intersections with two to eight phases, and every network
-keeps its own signal program. Trained with federated learning on three RESCO benchmark
-networks, the controller is tested unchanged on four unseen RESCO networks and on two
-networks built from main roads of Cluj-Napoca and Timi\c{s}oara. On the main test
-network it completes 98.7\% of trips and comes close to max pressure without beating it
-(average delay 47.9 against 40.2\,s). The usual phase-number design gridlocks there (21\%
-completion); a control experiment shows that the numbering, not undertrained outputs,
-blocks transfer. It has 6.1 times lower delay than the released code of a
-concurrent graph-based method (94.5\% completion) and 30--34\% lower delay than fixed-time
-control on two unseen Cologne networks at similar completion. On the city networks,
-whose signal timings and traffic are synthetic, it completes 99.9--100\% of trips, and
-92.4--99.6\% under heavier traffic, against 26--39\% for the phase-number design. It is
-weaker than both rule-based controllers on the largest unseen network, and than max pressure
-in heavy Cluj traffic. On a training network it matches the delay of two published
-reinforcement learning baselines at 94.9\% completion, with about a tenth of their training
-budget.
+Learned traffic signal controllers usually have to be retrained for every new road network.
+We build one that is trained once and then works on networks it has never seen, with no
+retraining and no manual setup per intersection. The idea is simple. The usual controller
+learns one output for each phase number (``phase~1'', ``phase~2'', \dots), but every network
+numbers its phases differently, so the same output means different things in different
+places. Our controller instead looks at each possible green phase, describes it by the
+traffic on the lanes it would serve, and gives it a score. The same controller therefore
+works at intersections of any shape. We train it with federated learning on three standard
+benchmark networks and test it, unchanged, on four other benchmark networks and on two new
+cities built from real street maps, with synthetic signal timings and traffic. On the main
+test network it brings 98.7\% of vehicles to their destination, while the phase-number
+controller gridlocks (21\%). A control experiment shows that the phase numbering itself is
+what breaks transfer. Our controller comes close to max pressure, the strongest hand-designed
+rule, but does not beat it in general. Except on the largest test network, its main
+weakness, it clearly beats fixed-time signals, a recent graph-based method and the
+phase-number controller, also in the two new cities, where it completes almost every trip
+in normal traffic.
+On one benchmark network it matches published learning-based controllers with about a tenth
+of their training (94.9\% of trips completed).
 \end{abstract}
 
 \begin{IEEEkeywords}
