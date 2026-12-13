@@ -8841,6 +8841,54 @@ program, the same rule as synthfb's fallback. His runtime controls all 23 / 45 s
 width, in Setup. Paper: "Result, cities, other learned methods" paragraph in sec:unseen, Answer
 updated, `tab:config` Cities row names the figure. Still 10 pages.
 
+## 116d. Heavy-demand city scenarios — all arms zero-shot (2026-12-13)
+
+**Why.** At normal demand max pressure and the phase head both complete ~100% in Cluj, so the
+city test may be too easy to separate methods. User asked for a heavy version of both cities.
+
+**Calibration** (one episode, step-polled `delay`; same nets, `make_routes.py <city> <period>
+3000 2.0 _heavy`; candidates deleted):
+
+| city, period | departures | max pressure | fixed time | verdict |
+|---|---|---|---|---|
+| Cluj 0.5 | 4450 (1.4x) | 142.1 s / 98.9% | 210.4 s / 79.4% | **chosen** |
+| Cluj 0.4 | ~5550 | 163.7 s / 71.1% | 182.3 s / 54.1% | gridlock-ish |
+| Cluj 0.3 | ~7400 | 29.3% | 34.4% | gridlock |
+| Timisoara 1.2 | 2164 (2.1x) | 60.4 s / 90.2% | 115.6 s / 100% | **chosen** |
+| Timisoara 1.5 | ~1730 | 66.9 s / 92.8% | 113.4 s / 98.8% | |
+| Timisoara 1.8 | ~1450 | 66.2 s / 99.2% | 110.1 s / 100% | too close to normal |
+
+Rule: the heaviest level at which one rule-based controller still completes almost everything
+and the other clearly does not. In Timisoara it is max pressure that drops (assumed to be the
+merged junction `cluster_1978199620_1984971622` of §116b — **not traced at this demand**).
+
+**Results** (`python3 analyse/summarize_cities.py cluj_heavy timisoara_heavy`; 6 seeds x 5 ep,
+`delay` field, completion vs departures; configs `environments_unseen/*_heavy`, evals
+`results/turnfix/eval/*_heavy/`, Braun `results/braun/eval_cities/braun_*_heavy_*`):
+
+| arm | Cluj heavy delay / compl | Timisoara heavy delay / compl |
+|---|---|---|
+| phase-relational | 193.2±7.3 / 92.4±2.5 (81.9–98.3) | 61.3±1.9 / 99.6±0.2 |
+| indexed | 221.2±41.6 / 25.7±3.5 | 235.9±46.5 / 35.1±5.1 |
+| FRAP (derived tables) | 202.4±18.0 / 74.4±3.1 | 93.5±4.4 / 77.1±4.3 |
+| Braun synthfb | 274.5±6.7 / 50.0±8.1 | 347.6±34.9 / 65.8±6.6 |
+| Braun native | 216.0±22.7 / 49.2±7.1 | 256.8±34.0 / 83.3±3.4 |
+| max pressure | 142.1 / 98.9 | 60.4 / 90.2 |
+| fixed time | 210.4 / 79.4 | 115.6 / 100.0 |
+
+|Δ|/SE vs phase — Cluj heavy: mp delay 6.99, compl 2.58 (0/6 seeds below mp); ft compl 5.18,
+delay 2.36 (5/6 lower); FRAP compl 4.56 (delay tie 0.48); Braun compl ≥5.01; indexed 15.57.
+Timisoara heavy: mp delay tie (0.45, 2/6 below) but mp completes 90.2% vs 99.6% (38.66);
+ft compl tie (1.44), delay 29.34; FRAP 5.19 / 6.79; Braun ≥4.85; indexed 12.65.
+
+**Reading.** The learned-method ordering holds under heavy traffic (phase > FRAP > Braun >
+indexed on completion, both cities). Cluj heavy is the head's **largest gap to max pressure**
+in the study — reinforces "comes close, does not beat". Timisoara heavy: no delay win over mp
+any more (tie), completion advantage only because mp strands 9.8% (location not traced at
+this demand; at normal demand it is the merged junction, §116b). Paper: tab:networks rows, setup sentence on heavy calibration, "Result,
+cities, heavy traffic" paragraph, Answer, abstract clause, max-pressure limitation; fig:results
+now 10 panels (bottom row ingolstadt7 + four city panels). Internal only.
+
 ## Open questions / next steps
 
 **RESTORED 2026-09-05: this section's own header was accidentally deleted by an earlier edit

@@ -114,6 +114,12 @@ phases, so no untrained rows. Phase-relational 100.0%/99.9% completion vs indexe
 netconvert-merged junction (`cluster_1978199620_1984971622`). Lesson: OSM→SUMO nets need
 `netcheck.py` (reachability, traps, sub-car-length edges) before calibration; a 0 m edge
 made the first Timișoara build jam max pressure at every demand level.
+**§116d (2026-12-13):** heavy versions (`environments_unseen/{cluj,timisoara}_heavy`, 4450 /
+2164 departures). Phase-relational 92.4% / 99.6% completion vs indexed 26% / 35%, FRAP 74% /
+77%, Braun ≤83%. **Cluj heavy is the head's largest gap to max pressure (193 vs 142 s, 92.4 vs
+98.9%, 6.99)**; Timișoara heavy delay ties mp (61.3 vs 60.4, 0.45), mp completes only 90.2%
+(merged junction). Paper city numbers use the `delay` field (Timișoara normal 58.7 vs 73.4 s,
+7.45); the 59.0/73.7 figures below are tripinfo `ti_delay`. `fig:results` is now 10 panels.
 **§116c (2026-12-12):** FRAP and Braun also run zero-shot on both cities
 (`analyse/run_romania_baselines.sh`), figure `fig:cities` in the paper. Phase beats Braun in both
 cities (both phase sets, ≥3.40) and FRAP in Timișoara (81.9% vs 99.9%, 6.19); **Cluj vs FRAP is a
