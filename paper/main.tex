@@ -44,7 +44,7 @@ learns one output for each phase number (``phase~1'', ``phase~2'', \dots), but e
 numbers its phases differently, so the same output means different things in different
 places. Our controller instead looks at each possible green phase, describes it by the
 traffic on the lanes it would serve, and gives it a score. The same controller therefore
-works at intersections of any shape. We train it with federated learning on three standard
+works at intersections of any shape. We train it with federated learning on three
 benchmark networks and test it, unchanged, on four other benchmark networks and on two new
 cities built from real street maps, with synthetic signal timings and traffic. On the main
 test network it brings 98.7\% of vehicles to their destination, while the phase-number
