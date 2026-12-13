@@ -93,7 +93,7 @@ def main():
 
     fig, ax = plt.subplots(figsize=(3.45, 2.15))
     for key, colour, marker, label in (("indexed", INDEX_C, "s", "Indexed"),
-                                       ("phase", PHASE_C, "o", "Phase-relational (ours)")):
+                                       ("phase", PHASE_C, "o", "Phase-relational (proposed)")):
         runs = turnfix_runs("phase" if key == "phase" else "idx") if args.turnfix else RUNS[key]
         mean, lo, hi = costs(args.results, runs)
         x = list(range(1, len(mean) + 1))

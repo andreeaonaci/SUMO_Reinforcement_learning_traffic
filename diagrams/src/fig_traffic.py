@@ -28,7 +28,7 @@ plt.rcParams.update({
 
 RUNS = [("indexed", "indexed head", "#8A8A8A"),
         ("maxpressure", "max pressure", "#1A1A1A"),
-        ("phase", "phase-relational (ours)", "#CC3311")]
+        ("phase", "phase-relational (proposed)", "#CC3311")]
 EXTRA = [("fixedtime", "fixed time", "#1A1A1A", (0, (3, 1.5)))]
 HALT, MOVE = "#D62728", "#6E7781"
 

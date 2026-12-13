@@ -107,7 +107,7 @@ This paper first tests which problem it is and then builds a controller around t
 ten features of the lanes it would serve (such as queues, waiting time and turn directions,
 read directly from the simulator), and gives it a score. The same scorer rates every phase,
 so nothing in the controller is tied to a phase number, and each network keeps its own
-signal program. Our contributions are:
+signal program. The contributions are:
 \begin{enumerate}
 \item A \textbf{control experiment} (Section~\ref{sec:control}) that separates the two
       problems. The phase-number controller (the \emph{indexed} head below) still gridlocks
@@ -408,7 +408,7 @@ $Q$-entropy regularizer of weight 0.05. The exploration rate $\varepsilon$ (chan
 random action) decays exponentially from 1 to 0.05. Evaluation uses no exploration and five episodes. Every configuration is trained with six
 random seeds (3, 7, 11, 17, 21, 25).
 
-\emph{Phase-relational} (ours) uses head \eqref{eq:phaserel}; \emph{Indexed} uses the same
+\emph{Phase-relational} (proposed) uses head \eqref{eq:phaserel}; \emph{Indexed} uses the same
 encoder with head \eqref{eq:indexed}. \emph{FRAP} is ported from the RESCO source code (its
 phase-comparison mask was checked to be identical to the original) and receives the
 hand-written phase tables of every network, including the test network. \emph{Max pressure}
@@ -729,7 +729,7 @@ networks and every seed (Fig.~\ref{fig:results}). On \texttt{grid4x4}, \texttt{c
 and \texttt{ingolstadt7} its delay is 47.9, 21.7 and 38.5\,s against 294.1, 86.6 and
 84.9\,s (39.2, 10.3, 10.2), at 98.7, 94.9 and 90.8\% completion against 94.5, 96.9 and
 95.5\%. Restricting Braun's method to the network's own phases
-lowers its delay (188.2, 59.5 and 66.8\,s, at 96.3\%, 93.3\% and 96.5\%), but not to ours.
+lowers its delay, but it stays higher (188.2, 59.5 and 66.8\,s, at 96.3, 93.3 and 96.5\%).
 Its policy has higher delay than its own max-pressure controller on every network and phase
 set, so the action space does not explain the gap. The generated phases help that
 max pressure on \texttt{grid4x4} (79.2 against 90.9\,s, at 98.4\% and 95.4\%), hurt it on

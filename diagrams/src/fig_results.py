@@ -109,7 +109,7 @@ def main():
             ax.set_xlabel("completion (%)", labelpad=1)
     axes[0].set_ylabel("avg. delay (s)", labelpad=1)
     axes[5].set_ylabel("avg. delay (s)", labelpad=1)
-    handles = [Line2D([], [], ls="", marker="o", color=OURS, ms=4, label="phase-relational (ours)"),
+    handles = [Line2D([], [], ls="", marker="o", color=OURS, ms=4, label="phase-relational (proposed)"),
                Line2D([], [], ls="", marker="x", color=IDX, ms=4, mew=1, label="indexed head"),
                Line2D([], [], ls="", marker="^", color=BRAUN, ms=4, label="Braun, released code"),
                Line2D([], [], ls="", marker="D", mfc="white", mec=INK, ms=3.6, label="max pressure"),
