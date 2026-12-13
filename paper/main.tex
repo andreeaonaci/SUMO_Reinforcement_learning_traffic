@@ -37,25 +37,25 @@ Traffic Signal Control Across Heterogeneous\\Intersection Topologies}
 \maketitle
 
 \begin{abstract}
-A traffic signal policy for unseen road networks needs actions with one meaning on every
-network. In the common design each output of a shared $Q$-network is a phase number, which
-networks assign differently, so one output is trained on unrelated movements. A control
-experiment shows this numbering, not undertrained outputs, prevents transfer. We replace it
-with a \emph{phase-relational} head: one shared scorer rates each candidate phase from ten
-simulator-read features of the lanes it releases, so no per-intersection configuration is
-needed and each network keeps its own signal program. Trained with federated learning on
-three RESCO benchmark networks, it is tested without retraining on four unseen RESCO
-networks and on Cluj-Napoca and Timi\c{s}oara. On the main test network it completes
-98.7\% of trips; the phase-numbered head gridlocks (21\%). It comes close to max pressure
-without beating it (delay 47.9 against 40.2\,s, same waiting time, similar completion) and
-has 6.1 times lower delay than the released code of a concurrent graph-based method
-(94.5\% completion). On two other Cologne networks it has 30--34\% lower delay than fixed
-time at similar completion, but on a 21-signal network it trails both rule-based
-controllers. On the city networks (synthetic signal programs and traffic) it completes
-99.9--100\% of trips against 36--39\% for the phase-numbered head, and 92.4--99.6\% against
-26--35\% under heavier traffic, where max pressure is clearly better in Cluj. On a training
-network it matches two published reinforcement learning baselines in delay, at 94.9\%
-completion, with about a tenth of their training budget.
+We present a traffic signal controller, trained once, that runs on road networks it has
+never seen, without retraining or per-intersection configuration. Its key part is a
+\emph{phase-relational} output head: instead of one output per phase number, one shared
+scorer rates every candidate phase from ten simulator-read features of the lanes it releases. The same weights serve intersections with two to eight phases, and every network
+keeps its own signal program. Trained with federated learning on three RESCO benchmark
+networks, the controller is tested unchanged on four unseen RESCO networks and on two
+networks built from main roads of Cluj-Napoca and Timi\c{s}oara. On the main test
+network it completes 98.7\% of trips and comes close to max pressure without beating it
+(average delay 47.9 against 40.2\,s). The usual phase-number design gridlocks there (21\%
+completion); a control experiment shows that the numbering, not undertrained outputs,
+blocks transfer. It has 6.1 times lower delay than the released code of a
+concurrent graph-based method (94.5\% completion) and 30--34\% lower delay than fixed-time
+control on two unseen Cologne networks at similar completion. On the city networks,
+whose signal timings and traffic are synthetic, it completes 99.9--100\% of trips, and
+92.4--99.6\% under heavier traffic, against 26--39\% for the phase-number design. It is
+weaker than both rule-based controllers on the largest unseen network, and than max pressure
+in heavy Cluj traffic. On a training network it matches the delay of two published
+reinforcement learning baselines at 94.9\% completion, with about a tenth of their training
+budget.
 \end{abstract}
 
 \begin{IEEEkeywords}
